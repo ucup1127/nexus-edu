@@ -6,12 +6,12 @@ import {
   Check,
   ChevronRight,
   Code2,
+  Compass,
+  Cpu,
+  Database,
   Flame,
   Gift,
-  Languages,
-  Palette,
   Play,
-  Radar,
   Sparkles,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -99,34 +99,34 @@ export default async function DashboardPage() {
 
   const skillCards = [
     {
-      title: "Teknologi & AI",
+      title: "AI & Sistem",
       subtitle: `${materialsCount} materi siap`,
       href: "/learn",
-      icon: Code2,
+      icon: Cpu,
       bg: "bg-pastel-purpleBg",
       color: "text-pastel-purpleText",
     },
     {
-      title: "Bahasa Asing",
-      subtitle: "Latihan & terjemahan",
-      href: "/tasks",
-      icon: Languages,
+      title: "Bahasa Pemrograman",
+      subtitle: "TS, Python, Go, SQL",
+      href: "/learn",
+      icon: Code2,
       bg: "bg-pastel-coralBg",
       color: "text-pastel-coralText",
     },
     {
-      title: "Arahan Kreatif",
-      subtitle: "Naskah & konsep",
+      title: "Framework & DB",
+      subtitle: "Adonis, Mongo, Next.js",
       href: "/learn",
-      icon: Palette,
+      icon: Database,
       bg: "bg-pastel-mintBg",
       color: "text-pastel-mintText",
     },
     {
-      title: "Radar 1–5 Tahun",
-      subtitle: `${latestForecasts.length} sinyal baru`,
-      href: "/radar",
-      icon: Radar,
+      title: "Cari Materi AI",
+      subtitle: "Saran & alur proyek",
+      href: "/learn#cari-materi",
+      icon: Compass,
       bg: "bg-pastel-amberBg",
       color: "text-pastel-amberText",
     },
@@ -169,13 +169,20 @@ export default async function DashboardPage() {
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link
-                    href={featuredTask ? `/tasks?taskId=${featuredTask.id}` : "/ingest"}
+                    href={featuredTask ? `/tasks?taskId=${featuredTask.id}` : "/learn#cari-materi"}
                     className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-sm"
                   >
                     <span>
-                      {featuredTask ? "Lanjutkan Belajar" : "Unggah Materi Pertama"}
+                      {featuredTask ? "Lanjutkan Belajar" : "Cari Materi Pertama"}
                     </span>
                     <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/learn#cari-materi"
+                    className="btn-secondary inline-flex items-center gap-2 px-5 py-3 text-sm"
+                  >
+                    <Compass className="h-4 w-4 text-brand" />
+                    <span>Saran Materi AI</span>
                   </Link>
                 </div>
               </div>

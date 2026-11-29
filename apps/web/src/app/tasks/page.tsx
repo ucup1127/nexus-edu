@@ -619,7 +619,7 @@ function TasksWorkspace() {
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-muted">
-                  Bobot Tech (%)
+                  Bobot AI &amp; Sistem (%)
                 </label>
                 <input
                   type="number"
@@ -630,7 +630,7 @@ function TasksWorkspace() {
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-muted">
-                  Bobot Bahasa (%)
+                  Bobot Pemrograman (%)
                 </label>
                 <input
                   type="number"
@@ -641,7 +641,7 @@ function TasksWorkspace() {
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-muted">
-                  Bobot Kreatif (%)
+                  Bobot Framework &amp; DB (%)
                 </label>
                 <input
                   type="number"

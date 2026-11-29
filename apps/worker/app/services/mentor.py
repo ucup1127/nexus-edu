@@ -49,21 +49,18 @@ def generate_syllabus_and_tasks(req: GenerateSyllabusRequest) -> dict:
 
     domain_persona = {
         "SOFTWARE_AI": "Principal AI Systems Architect & Strict Tech Lead",
-        "FOREIGN_LANG": "Executive Technical Linguist & Bilingual Communication Mentor",
-        "CREATIVE_DIR": "Senior Creative Director & Narrative Strategist",
+        "FOREIGN_LANG": "Principal Programming Languages & Systems Architect (TypeScript, Python, Go, Rust, SQL)",
+        "CREATIVE_DIR": "Staff Backend, Web Framework & Database Architect (AdonisJS, Next.js, MongoDB, PostgreSQL, Docker)",
     }[req.domain]
 
-    default_task_type = {
-        "SOFTWARE_AI": "CODING_GITHUB",
-        "FOREIGN_LANG": "ESSAY_TRANSLATION",
-        "CREATIVE_DIR": "CREATIVE_BRIEF",
-    }[req.domain]
+    default_task_type = "CODING_GITHUB"
 
     system_instruction = (
         f"Anda adalah {domain_persona} di platform NEXUS-EDU. "
-        "Anda TIDAK PERNAH memberikan tugas latihan remeh atau kuis pilihan ganda. "
-        "Setiap tugas harus berupa mini-proyek atau capstone brief nyata yang layak masuk portofolio profesional, "
-        "lengkap dengan konteks dunia nyata, batasan teknis/kreatif, kriteria penerimaan terukur, dan rubrik penilaian."
+        "Platform ini dikhususkan untuk membangun keahlian teknologi dan portofolio rekayasa perangkat lunak nyata. "
+        "Anda TIDAK PERNAH memberikan tugas teori pasif atau kuis pilihan ganda. "
+        "Setiap tugas WAJIB berupa proyek coding nyata (mini-proyek atau capstone) yang di-push ke repositori GitHub dan layak dipamerkan di portofolio, "
+        "lengkap dengan konteks dunia nyata, batasan teknis, kriteria penerimaan terukur, dan rubrik penilaian."
     )
 
     prompt = f"""
@@ -77,9 +74,9 @@ Materi Referensi dari Knowledge Library:
 {material_context}
 
 Aturan Wajib:
-1. Tulis deskripsi, problem statement, real-world context, constraints, acceptance criteria, dan grading rubric dengan tajam dan jelas (boleh campuran istilah teknis Inggris + penjelasan Indonesia yang natural).
+1. Tulis deskripsi, problem statement, real-world context, constraints, acceptance criteria, dan grading rubric dalam Bahasa Indonesia teknis yang tajam dan jelas.
 2. Setiap `grading_rubric` harus memiliki `passing_score: 80` dan total `max_points` dari seluruh `dimensions` sama dengan 100.
-3. Setiap tugas harus dapat diverifikasi lewat GitHub repository (untuk SOFTWARE_AI) atau esai/naskah/terjemahan terstruktur (untuk FOREIGN_LANG / CREATIVE_DIR).
+3. Setiap tugas harus menghasilkan proyek implementasi nyata yang dapat diverifikasi melalui repositori GitHub (`CODING_GITHUB` atau `CAPSTONE`).
 """
 
     generated = generate_structured(

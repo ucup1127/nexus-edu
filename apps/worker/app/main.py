@@ -9,8 +9,10 @@ from app.schemas import (
     IngestRequest,
     KnowledgeSearchRequest,
     PredictSkillsRequest,
+    SuggestMaterialsRequest,
 )
 from app.security import verify_worker_secret
+from app.services.discovery import suggest_learning_materials
 from app.services.github_grader import grade_submission
 from app.services.ingestion import process_material_ingestion, semantic_search_chunks
 from app.services.mentor import generate_syllabus_and_tasks
@@ -113,3 +115,8 @@ def grade_submission_endpoint(
 @app.post("/worker/predict-skills", dependencies=[Depends(verify_worker_secret)])
 def predict_skills(req: PredictSkillsRequest) -> dict:
     return run_future_skill_prediction(req)
+
+
+@app.post("/worker/suggest-materials", dependencies=[Depends(verify_worker_secret)])
+def suggest_materials(req: SuggestMaterialsRequest) -> dict:
+    return suggest_learning_materials(req)

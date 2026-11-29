@@ -41,6 +41,13 @@ class PredictSkillsRequest(BaseModel):
     inject_top_n: int = Field(default=3, ge=0, le=10)
 
 
+class SuggestMaterialsRequest(BaseModel):
+    user_id: str
+    topic: str = Field(min_length=2, max_length=200)
+    domain: Optional[Literal["SOFTWARE_AI", "FOREIGN_LANG", "CREATIVE_DIR"]] = None
+    target_level: Literal["FOUNDATION", "INTERMEDIATE", "ADVANCED", "PRINCIPAL"] = "INTERMEDIATE"
+
+
 # =============================================================================
 # Gemini Structured Output Schemas
 # =============================================================================
@@ -160,3 +167,26 @@ class SkillForecastItem(BaseModel):
 class SkillRadarOutput(BaseModel):
     executive_brief: str
     forecasts: list[SkillForecastItem]
+
+
+class SuggestedResourceItem(BaseModel):
+    title: str = Field(description="Judul materi atau dokumentasi yang direkomendasikan.")
+    url: str = Field(description="URL sumber belajar yang valid (dokumentasi resmi, artikel, arXiv, atau repo GitHub).")
+    resource_type: Literal["DOCS", "ARTICLE", "GITHUB_REPO", "PAPER"]
+    difficulty: Literal["FOUNDATION", "INTERMEDIATE", "ADVANCED"]
+    why_recommended: str = Field(description="Alasan singkat dalam Bahasa Indonesia kenapa materi ini wajib dipelajari.")
+    can_auto_ingest: bool = Field(
+        default=True,
+        description="True jika halaman artikel/dokumentasi/paper dapat diekstrak langsung oleh worker URL ingestor."
+    )
+
+
+class SuggestedRoadmapOutput(BaseModel):
+    topic_name: str
+    recommended_domain: Literal["SOFTWARE_AI", "FOREIGN_LANG", "CREATIVE_DIR"]
+    topic_summary: str = Field(description="Penjelasan ringkas Bahasa Indonesia mengenai kegunaan teknologi ini di industri.")
+    learning_steps: list[str] = Field(description="3-5 langkah belajar urut dari fondasi hingga siap membangun proyek.")
+    recommended_resources: list[SuggestedResourceItem]
+    capstone_project_idea: str = Field(
+        description="Ide proyek nyata siap portofolio sebagai output akhir setelah mempelajari topik ini."
+    )

@@ -118,13 +118,14 @@ def run_future_skill_prediction(req: PredictSkillsRequest) -> dict:
         ]
 
     system_instruction = (
-        "Anda adalah Chief AI Strategist & Future-of-Work Forecaster di NEXUS-EDU. "
-        "Analisis sinyal riset arXiv & GitHub terkini lalu bandingkan dengan SkillGraph user. "
+        "Anda adalah Chief AI & Software Engineering Strategist di NEXUS-EDU. "
+        "Analisis sinyal riset arXiv & GitHub terkini lalu bandingkan dengan SkillGraph developer milik user. "
+        "Catatan mapping domain internal: SOFTWARE_AI (AI, Data & Arsitektur), FOREIGN_LANG (Bahasa Pemrograman: TS/Python/Go/Rust/SQL), CREATIVE_DIR (Framework, Backend & Database: AdonisJS/Next.js/MongoDB/PostgreSQL). "
         "Hasilkan matriks radar 3 horison (YEARS_1_2, YEARS_3_4, YEARS_5_PLUS) dan 3 kuadran: "
-        "1. HIGH_LEVERAGE (skill komplementer bernilai tinggi yang wajib dipelajari berikutnya), "
-        "2. COMMODITIZED (skill yang terotomatisasi AI sehingga usaha manual perlu dikurangi), "
-        "3. HUMAN_MOAT (keunggulan strategis, empati, selera kreatif, storytelling, dan kepemimpinan manusia). "
-        "Pastikan setiap kombinasi horison terwakili dengan tajam across SOFTWARE_AI, FOREIGN_LANG, dan CREATIVE_DIR."
+        "1. HIGH_LEVERAGE (skill teknologi berdaya ungkit tinggi yang wajib dipelajari berikutnya), "
+        "2. COMMODITIZED (skill coding rutin yang makin terotomatisasi AI), "
+        "3. HUMAN_MOAT (keunggulan arsitektur sistem, product sense, debugging kompleks, dan kepemimpinan teknis). "
+        "Pastikan setiap kombinasi horison terwakili dengan tajam."
     )
 
     prompt = f"""
@@ -184,13 +185,7 @@ Tulis `rationale` dan `executive_brief` dalam Bahasa Indonesia teknis-strategis 
 
                 if is_injected:
                     task_id = f"tsk_{uuid.uuid4().hex[:20]}"
-                    task_type = (
-                        "CODING_GITHUB"
-                        if item.domain == "SOFTWARE_AI"
-                        else "ESSAY_TRANSLATION"
-                        if item.domain == "FOREIGN_LANG"
-                        else "CREATIVE_BRIEF"
-                    )
+                    task_type = "CODING_GITHUB"
                     cur.execute(
                         """
                         INSERT INTO "Task"

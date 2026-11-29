@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BookOpen, ExternalLink, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { MaterialFinder } from "@/components/MaterialFinder";
 import { DOMAIN_META, MATERIAL_STATUS_ID } from "@/lib/utils";
 
 type GlossaryItem = {
@@ -41,14 +42,19 @@ export default function LearnPage() {
   const [generating, setGenerating] = useState(false);
   const [genMessage, setGenMessage] = useState<string | null>(null);
 
-  useEffect(() => {
+  function refreshMaterials() {
     fetch("/api/materials")
       .then((r) => r.json())
       .then((data) => {
         const list: Material[] = data.materials ?? [];
         setMaterials(list);
-        if (list.length > 0) setSelected(list[0]);
+        if (list.length > 0 && !selected) setSelected(list[0]);
       });
+  }
+
+  useEffect(() => {
+    refreshMaterials();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function openOriginalPdf(id: string) {
@@ -107,6 +113,11 @@ export default function LearnPage() {
         </Link>
       </div>
 
+      {/* Pencari & Saran Materi AI */}
+      <div className="mt-6">
+        <MaterialFinder onMaterialIngested={refreshMaterials} />
+      </div>
+
       {/* Generator Silabus AI Mentor */}
       <form
         onSubmit={handleGenerateSyllabus}
@@ -121,9 +132,9 @@ export default function LearnPage() {
             onChange={(e) => setSyllabusDomain(e.target.value)}
             className="clean-input mt-1.5 w-full px-3 py-2.5 text-sm"
           >
-            <option value="SOFTWARE_AI">Teknologi &amp; AI</option>
-            <option value="FOREIGN_LANG">Bahasa Asing</option>
-            <option value="CREATIVE_DIR">Arahan Kreatif</option>
+            <option value="SOFTWARE_AI">AI, Data &amp; Arsitektur Sistem</option>
+            <option value="FOREIGN_LANG">Bahasa Pemrograman</option>
+            <option value="CREATIVE_DIR">Framework &amp; Database</option>
           </select>
         </div>
 

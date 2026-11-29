@@ -182,9 +182,9 @@ function IngestContent() {
                 onChange={(e) => setDomain(e.target.value)}
                 className="clean-input mt-1.5 w-full px-3 py-2.5 text-sm"
               >
-                <option value="SOFTWARE_AI">Teknologi &amp; AI</option>
-                <option value="FOREIGN_LANG">Bahasa Asing</option>
-                <option value="CREATIVE_DIR">Arahan Kreatif</option>
+                <option value="SOFTWARE_AI">AI, Data &amp; Arsitektur Sistem</option>
+                <option value="FOREIGN_LANG">Bahasa Pemrograman</option>
+                <option value="CREATIVE_DIR">Framework &amp; Database</option>
               </select>
             </div>
 

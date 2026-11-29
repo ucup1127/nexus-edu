@@ -7,20 +7,20 @@ export function cn(...inputs: ClassValue[]) {
 
 export const DOMAIN_META = {
   SOFTWARE_AI: {
-    label: "Rekayasa Perangkat Lunak & AI",
-    short: "Teknologi & AI",
+    label: "AI, Data & Arsitektur Sistem",
+    short: "AI & Sistem",
     badge: "bg-pastel-purpleBg text-pastel-purpleText border-pastel-purpleText/20",
     iconBg: "bg-pastel-purpleBg text-pastel-purpleText",
   },
   FOREIGN_LANG: {
-    label: "Bahasa Asing & Linguistik",
-    short: "Bahasa Asing",
+    label: "Bahasa Pemrograman",
+    short: "Pemrograman",
     badge: "bg-pastel-coralBg text-pastel-coralText border-pastel-coralText/20",
     iconBg: "bg-pastel-coralBg text-pastel-coralText",
   },
   CREATIVE_DIR: {
-    label: "Arahan Kreatif & Storytelling",
-    short: "Kreatif",
+    label: "Framework, Backend & Database",
+    short: "Framework & DB",
     badge: "bg-pastel-mintBg text-pastel-mintText border-pastel-mintText/20",
     iconBg: "bg-pastel-mintBg text-pastel-mintText",
   },

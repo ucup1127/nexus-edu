@@ -167,7 +167,7 @@ export default function RadarPage() {
               type="text"
               value={skillName}
               onChange={(e) => setSkillName(e.target.value)}
-              placeholder="Contoh: TypeScript, Evaluasi RAG, Bahasa Jepang"
+              placeholder="Contoh: TypeScript, AdonisJS, MongoDB, Evaluasi RAG"
               className="clean-input px-3.5 py-2 text-xs"
             />
             <select
@@ -175,9 +175,9 @@ export default function RadarPage() {
               onChange={(e) => setSkillDomain(e.target.value)}
               className="clean-input px-3 py-2 text-xs"
             >
-              <option value="SOFTWARE_AI">Teknologi</option>
-              <option value="FOREIGN_LANG">Bahasa</option>
-              <option value="CREATIVE_DIR">Kreatif</option>
+              <option value="SOFTWARE_AI">AI &amp; Sistem</option>
+              <option value="FOREIGN_LANG">Pemrograman</option>
+              <option value="CREATIVE_DIR">Framework &amp; DB</option>
             </select>
             <input
               type="number"
