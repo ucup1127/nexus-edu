@@ -1,0 +1,99 @@
+import { LearningDomain, MaterialSourceType } from "@prisma/client";
+import { NextRequest, NextResponse } from "next/server";
+import { requireOwnerApi } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { workerPost, workerUploadToMinio } from "@/lib/worker";
+
+export async function GET() {
+  const { user, errorResponse } = await requireOwnerApi();
+  if (errorResponse || !user) return errorResponse!;
+
+  const materials = await prisma.material.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return NextResponse.json({ materials });
+}
+
+export async function POST(req: NextRequest) {
+  const { user, errorResponse } = await requireOwnerApi();
+  if (errorResponse || !user) return errorResponse!;
+
+  try {
+    const contentType = req.headers.get("content-type") ?? "";
+    let title = "";
+    let domain: LearningDomain = LearningDomain.SOFTWARE_AI;
+    let sourceType: MaterialSourceType = MaterialSourceType.PDF;
+    let originalLanguage = "en";
+    let sourceUrl: string | null = null;
+    let minioObjectKey: string | null = null;
+    let fileName: string | null = null;
+    let fileSizeBytes: number | null = null;
+
+    if (contentType.includes("multipart/form-data")) {
+      const form = await req.formData();
+      const file = form.get("file") as File | null;
+      title = String(form.get("title") ?? file?.name ?? "Untitled Material").trim();
+      domain = (String(form.get("domain") ?? "SOFTWARE_AI") as LearningDomain) || LearningDomain.SOFTWARE_AI;
+      sourceType = (String(form.get("sourceType") ?? "PDF") as MaterialSourceType) || MaterialSourceType.PDF;
+      originalLanguage = String(form.get("originalLanguage") ?? "en");
+
+      if (!file) {
+        return NextResponse.json({ error: "File is required for multipart upload" }, { status: 400 });
+      }
+
+      const uploaded = await workerUploadToMinio(file, user.id);
+      minioObjectKey = uploaded.object_key;
+      fileName = file.name;
+      fileSizeBytes = uploaded.size_bytes;
+    } else {
+      const body = await req.json();
+      title = String(body.title ?? body.sourceUrl ?? "Untitled Article").trim();
+      domain = (body.domain as LearningDomain) ?? LearningDomain.SOFTWARE_AI;
+      sourceType = (body.sourceType as MaterialSourceType) ?? MaterialSourceType.URL;
+      originalLanguage = String(body.originalLanguage ?? "en");
+      sourceUrl = body.sourceUrl ? String(body.sourceUrl).trim() : null;
+
+      if (!sourceUrl) {
+        return NextResponse.json({ error: "sourceUrl is required" }, { status: 400 });
+      }
+    }
+
+    const material = await prisma.material.create({
+      data: {
+        userId: user.id,
+        title,
+        domain,
+        sourceType,
+        originalLanguage,
+        minioObjectKey,
+        fileName,
+        fileSizeBytes,
+        sourceUrl,
+        status: "PENDING",
+      },
+    });
+
+    const ingestResult = await workerPost<{
+      material_id: string;
+      status: string;
+      translated_title: string;
+      chunk_count: number;
+    }>("/worker/ingest", {
+      material_id: material.id,
+      user_id: user.id,
+      source_type: material.sourceType,
+      domain: material.domain,
+      minio_object_key: material.minioObjectKey,
+      source_url: material.sourceUrl,
+      original_language: material.originalLanguage,
+    });
+
+    const updated = await prisma.material.findUnique({ where: { id: material.id } });
+    return NextResponse.json({ material: updated, ingestResult }, { status: 201 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to ingest material";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

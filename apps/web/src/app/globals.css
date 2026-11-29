@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #0d0d0c;
+  color: #ece6d8;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+::selection {
+  background-color: #c8a45d;
+  color: #0d0d0c;
+}
+
+.editorial-card {
+  background-color: #151513;
+  border: 1px solid #2d2c27;
+}
+
+.editorial-panel {
+  background-color: #1c1c19;
+  border: 1px solid #2d2c27;
+}
+
+.editorial-input {
+  background-color: #0d0d0c;
+  border: 1px solid #2d2c27;
+  color: #ece6d8;
+  transition: border-color 150ms ease;
+}
+
+.editorial-input:focus {
+  outline: none;
+  border-color: #c8a45d;
+}
+
+.btn-brass {
+  background-color: #c8a45d;
+  color: #0d0d0c;
+  border: 1px solid #c8a45d;
+  font-weight: 600;
+  transition: all 150ms ease;
+}
+
+.btn-brass:hover:not(:disabled) {
+  background-color: #d9b873;
+}
+
+.btn-brass:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-outline {
+  background-color: transparent;
+  color: #ece6d8;
+  border: 1px solid #2d2c27;
+  transition: all 150ms ease;
+}
+
+.btn-outline:hover:not(:disabled) {
+  border-color: #c8a45d;
+  color: #c8a45d;
+}

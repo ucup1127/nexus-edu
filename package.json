@@ -1,0 +1,21 @@
+{
+  "name": "nexus-edu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NEXUS-EDU — Personal AI Mentor, Adaptive Scheduler, Portfolio Generator & Future-Skill Prediction System",
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=apps/web run dev",
+    "build:web": "npm --workspace=apps/web run build",
+    "lint:web": "npm --workspace=apps/web run lint",
+    "typecheck:web": "npm --workspace=apps/web run typecheck",
+    "prisma:generate": "npm --workspace=apps/web run prisma:generate",
+    "prisma:migrate": "npm --workspace=apps/web run prisma:migrate",
+    "prisma:push": "npm --workspace=apps/web run prisma:push",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f worker minio"
+  }
+}
