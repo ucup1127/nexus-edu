@@ -9,20 +9,38 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        obsidian: "#0d0d0c",
-        charcoal: "#151513",
-        slateink: "#1c1c19",
-        parchment: "#ece6d8",
-        vellum: "#b8b09e",
-        brass: "#c8a45d",
-        verdigris: "#5b8e7d",
-        crimson: "#b84a39",
-        rule: "#2d2c27",
+        // Fresh Clean Light Palette
+        canvas: "#F4F7FC",
+        surface: "#FFFFFF",
+        surfaceSoft: "#F8FAFF",
+        ink: "#131C2E",
+        muted: "#64748B",
+        subtle: "#E6ECF5",
+        brand: {
+          DEFAULT: "#1D6BFF",
+          hover: "#1557DB",
+          soft: "#EBF2FF",
+          tint: "#D7E8FF",
+        },
+        pastel: {
+          purpleBg: "#F1ECFF",
+          purpleText: "#7C4DFF",
+          coralBg: "#FFEBEB",
+          coralText: "#F45B5B",
+          mintBg: "#E8F9EE",
+          mintText: "#16A34A",
+          amberBg: "#FFF4E0",
+          amberText: "#EA8C00",
+        },
       },
       fontFamily: {
-        serif: ["var(--font-newsreader)", "Georgia", "serif"],
+        display: ["var(--font-plus-jakarta)", "system-ui", "sans-serif"],
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
         mono: ["var(--font-jetbrains)", "monospace"],
+      },
+      boxShadow: {
+        card: "0 2px 12px -2px rgba(19, 28, 46, 0.05), 0 1px 3px 0 rgba(19, 28, 46, 0.03)",
+        float: "0 10px 30px -6px rgba(29, 107, 255, 0.16)",
       },
     },
   },

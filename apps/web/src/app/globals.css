@@ -3,68 +3,80 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
 body {
-  background-color: #0d0d0c;
-  color: #ece6d8;
+  background-color: #f4f7fc;
+  color: #131c2e;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 ::selection {
-  background-color: #c8a45d;
-  color: #0d0d0c;
+  background-color: #d7e8ff;
+  color: #131c2e;
 }
 
-.editorial-card {
-  background-color: #151513;
-  border: 1px solid #2d2c27;
+.clean-card {
+  background-color: #ffffff;
+  border: 1px solid #e6ecf5;
+  border-radius: 1.25rem;
+  box-shadow: 0 2px 12px -2px rgba(19, 28, 46, 0.04);
 }
 
-.editorial-panel {
-  background-color: #1c1c19;
-  border: 1px solid #2d2c27;
+.clean-panel {
+  background-color: #f8faff;
+  border: 1px solid #e6ecf5;
+  border-radius: 1.25rem;
 }
 
-.editorial-input {
-  background-color: #0d0d0c;
-  border: 1px solid #2d2c27;
-  color: #ece6d8;
-  transition: border-color 150ms ease;
+.clean-input {
+  background-color: #f8faff;
+  border: 1px solid #dce5f2;
+  border-radius: 0.875rem;
+  color: #131c2e;
+  transition: all 150ms ease;
 }
 
-.editorial-input:focus {
+.clean-input:focus {
   outline: none;
-  border-color: #c8a45d;
+  background-color: #ffffff;
+  border-color: #1d6bff;
+  box-shadow: 0 0 0 3px rgba(29, 107, 255, 0.12);
 }
 
-.btn-brass {
-  background-color: #c8a45d;
-  color: #0d0d0c;
-  border: 1px solid #c8a45d;
+.btn-primary {
+  background-color: #1d6bff;
+  color: #ffffff;
+  border-radius: 9999px;
+  font-weight: 600;
+  box-shadow: 0 6px 16px -4px rgba(29, 107, 255, 0.35);
+  transition: all 150ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #1557db;
+  transform: translateY(-1px);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  background-color: #ffffff;
+  color: #131c2e;
+  border: 1px solid #dce5f2;
+  border-radius: 9999px;
   font-weight: 600;
   transition: all 150ms ease;
 }
 
-.btn-brass:hover:not(:disabled) {
-  background-color: #d9b873;
-}
-
-.btn-brass:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.btn-outline {
-  background-color: transparent;
-  color: #ece6d8;
-  border: 1px solid #2d2c27;
-  transition: all 150ms ease;
-}
-
-.btn-outline:hover:not(:disabled) {
-  border-color: #c8a45d;
-  color: #c8a45d;
+.btn-secondary:hover:not(:disabled) {
+  border-color: #1d6bff;
+  color: #1d6bff;
+  background-color: #f8faff;
 }

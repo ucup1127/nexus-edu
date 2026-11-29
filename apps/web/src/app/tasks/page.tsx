@@ -13,7 +13,7 @@ import {
   Send,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { DOMAIN_META, formatMinutes } from "@/lib/utils";
+import { DOMAIN_META, formatMinutes, TASK_STATUS_ID } from "@/lib/utils";
 
 type Submission = {
   id: string;
@@ -57,7 +57,12 @@ type TaskItem = {
   gradingRubric: {
     passing_score?: number;
     passingScore?: number;
-    dimensions?: Array<{ name: string; max_points?: number; maxPoints?: number; description: string }>;
+    dimensions?: Array<{
+      name: string;
+      max_points?: number;
+      maxPoints?: number;
+      description: string;
+    }>;
   };
   status: string;
   sm2IntervalDays: number;
@@ -73,7 +78,6 @@ function TasksWorkspace() {
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
 
-  // Submission state
   const [subType, setSubType] = useState<"GITHUB_REPO" | "RICH_TEXT">("GITHUB_REPO");
   const [githubRepoUrl, setGithubRepoUrl] = useState("");
   const [liveDemoUrl, setLiveDemoUrl] = useState("");
@@ -81,7 +85,6 @@ function TasksWorkspace() {
   const [grading, setGrading] = useState(false);
   const [gradeError, setGradeError] = useState<string | null>(null);
 
-  // Scheduler preferences state
   const [weekdayHours, setWeekdayHours] = useState(1.5);
   const [weekendHours, setWeekendHours] = useState(4.0);
   const [weightTech, setWeightTech] = useState(50);
@@ -102,7 +105,11 @@ function TasksWorkspace() {
     const found = taskList.find((t) => t.id === targetId) ?? taskList[0] ?? null;
     setSelectedTask(found);
     if (found) {
-      setSubType(found.taskType === "CODING_GITHUB" || found.taskType === "CAPSTONE" ? "GITHUB_REPO" : "RICH_TEXT");
+      setSubType(
+        found.taskType === "CODING_GITHUB" || found.taskType === "CAPSTONE"
+          ? "GITHUB_REPO"
+          : "RICH_TEXT"
+      );
     }
 
     if (schedRes.preferences) {
@@ -139,17 +146,21 @@ function TasksWorkspace() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Auto-grading failed");
+      if (!res.ok) throw new Error(data.error || "Audit AI gagal dijalankan");
       await loadAll(selectedTask.id);
     } catch (err) {
-      setGradeError(err instanceof Error ? err.message : "Error submitting work");
+      setGradeError(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat mengirim karya"
+      );
     } finally {
       setGrading(false);
     }
   }
 
-  async function savePreferencesAndPlan(action?: "generate" | "reschedule_missed" | "sync_n8n") {
-    setSchedStatus("Saving...");
+  async function savePreferencesAndPlan(
+    action?: "generate" | "reschedule_missed" | "sync_n8n"
+  ) {
+    setSchedStatus("Menyimpan...");
     try {
       const patchRes = await fetch("/api/schedule", {
         method: "PATCH",
@@ -165,7 +176,7 @@ function TasksWorkspace() {
           n8nWebhookUrl: n8nUrl || null,
         }),
       });
-      if (!patchRes.ok) throw new Error("Failed to save preferences");
+      if (!patchRes.ok) throw new Error("Gagal menyimpan preferensi");
 
       if (action) {
         const actRes = await fetch("/api/schedule", {
@@ -174,21 +185,21 @@ function TasksWorkspace() {
           body: JSON.stringify({ action }),
         });
         const actData = await actRes.json();
-        if (!actRes.ok) throw new Error(actData.error || "Scheduler action failed");
+        if (!actRes.ok) throw new Error(actData.error || "Aksi penjadwalan gagal");
         setSchedStatus(
           action === "generate"
-            ? `Preferences saved & ${actData.createdCount} sessions generated.`
+            ? `Preferensi tersimpan & ${actData.createdCount} sesi belajar dibuat.`
             : action === "reschedule_missed"
-            ? `Rescheduled ${actData.rescheduledCount} missed sessions.`
+            ? `Berhasil menjadwalkan ulang ${actData.rescheduledCount} sesi terlewat.`
             : actData.dispatched
-            ? `Dispatched ${actData.count} sessions to n8n.`
-            : actData.reason || "n8n sync skipped."
+            ? `Berhasil mengirim ${actData.count} sesi ke n8n.`
+            : actData.reason || "Sinkronisasi n8n dilewati."
         );
       } else {
-        setSchedStatus("Preferences updated.");
+        setSchedStatus("Preferensi jadwal diperbarui.");
       }
     } catch (err) {
-      setSchedStatus(err instanceof Error ? err.message : "Scheduler error");
+      setSchedStatus(err instanceof Error ? err.message : "Terjadi kesalahan jadwal");
     }
   }
 
@@ -196,33 +207,33 @@ function TasksWorkspace() {
 
   return (
     <AppShell>
-      <div className="border-b border-rule pb-6">
-        <p className="font-mono text-xs uppercase tracking-widest text-brass">
-          Module 04 &amp; 05 / GitHub Auto-Grader &amp; SM-2 Adaptive Scheduler
-        </p>
-        <h1 className="mt-1 font-serif text-4xl">
-          AI Mentor Console &amp; Submission Audit
+      <div className="rounded-3xl border border-brand-tint bg-gradient-to-r from-[#EAF3FF] to-[#F6FAFF] p-6 sm:p-8">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand shadow-sm">
+          Audit GitHub Otomatis &amp; Penjadwal Adaptif SM-2
+        </span>
+        <h1 className="mt-3 font-display text-2xl font-extrabold text-ink sm:text-3xl">
+          Proyek, Evaluasi Mentor AI &amp; Jadwal
         </h1>
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-12">
-        {/* Left Task List */}
-        <aside className="editorial-card p-4 lg:col-span-4">
-          <div className="flex items-center justify-between border-b border-rule pb-3">
-            <span className="font-mono text-xs uppercase tracking-widest text-vellum">
-              Project Briefs ({tasks.length})
+      <div className="mt-6 grid gap-6 lg:grid-cols-12">
+        {/* Daftar Tugas Kiri */}
+        <aside className="clean-card p-4 lg:col-span-4">
+          <div className="flex items-center justify-between border-b border-subtle pb-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted">
+              Daftar Proyek ({tasks.length})
             </span>
-            <Link href="/learn" className="font-mono text-[11px] text-brass hover:underline">
-              + Forge More
+            <Link href="/learn" className="text-xs font-semibold text-brand hover:underline">
+              + Buat Baru
             </Link>
           </div>
 
-          <div className="mt-3 space-y-2">
+          <div className="mt-3 space-y-2.5">
             {tasks.length === 0 ? (
-              <p className="py-6 text-center text-sm text-vellum">
-                No tasks generated yet. Visit{" "}
-                <Link href="/learn" className="text-brass underline">
-                  Library &amp; Mentor
+              <p className="py-8 text-center text-sm text-muted">
+                Belum ada tugas proyek. Buat silabus di menu{" "}
+                <Link href="/learn" className="font-semibold text-brand underline">
+                  Perpustakaan
                 </Link>
                 .
               </p>
@@ -242,29 +253,35 @@ function TasksWorkspace() {
                           : "RICH_TEXT"
                       );
                     }}
-                    className={`block w-full border p-3.5 text-left transition-colors ${
-                      active ? "border-brass bg-slateink" : "border-rule bg-obsidian hover:border-vellum/40"
+                    className={`block w-full rounded-2xl border p-3.5 text-left transition-all ${
+                      active
+                        ? "border-brand bg-brand-soft/60"
+                        : "border-subtle bg-surfaceSoft hover:border-brand/30"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`border px-1.5 py-0.5 font-mono text-[10px] ${dom.accent}`}>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${dom.badge}`}
+                      >
                         {dom.short}
                       </span>
                       <span
-                        className={`font-mono text-[10px] uppercase ${
+                        className={`text-[11px] font-bold ${
                           task.status === "PASSED"
-                            ? "text-verdigris"
+                            ? "text-pastel-mintText"
                             : task.status === "REMEDIAL"
-                            ? "text-crimson"
-                            : "text-vellum"
+                            ? "text-rose-600"
+                            : "text-muted"
                         }`}
                       >
-                        {task.status}
+                        {TASK_STATUS_ID[task.status] ?? task.status}
                       </span>
                     </div>
-                    <p className="mt-2 font-serif text-base text-parchment">{task.title}</p>
-                    <p className="mt-1 font-mono text-[10px] text-vellum">
-                      {task.difficulty} · {formatMinutes(task.estimatedMinutes)} · SM-2 {task.sm2IntervalDays}d
+                    <p className="mt-2 font-display text-sm font-bold text-ink">
+                      {task.title}
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted">
+                      {formatMinutes(task.estimatedMinutes)} • Interval SM-2: {task.sm2IntervalDays} hari
                     </p>
                   </button>
                 );
@@ -273,58 +290,59 @@ function TasksWorkspace() {
           </div>
         </aside>
 
-        {/* Right Brief + Submission + AI Audit */}
+        {/* Detail Tugas + Pengumpulan + Hasil Audit */}
         <section className="space-y-6 lg:col-span-8">
           {selectedTask ? (
             <>
-              <div className="editorial-card p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-rule pb-4">
+              <div className="clean-card p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-subtle pb-4">
                   <div>
-                    <span className="font-mono text-[11px] uppercase tracking-widest text-brass">
-                      {selectedTask.taskType} · {selectedTask.difficulty}
+                    <span className="text-xs font-semibold text-brand">
+                      {selectedTask.taskType} • {selectedTask.difficulty}
                     </span>
-                    <h2 className="mt-1 font-serif text-3xl text-parchment">
+                    <h2 className="mt-1 font-display text-2xl font-extrabold text-ink">
                       {selectedTask.title}
                     </h2>
                   </div>
                   {selectedTask.portfolioProject && (
                     <Link
                       href="/portfolio"
-                      className="border border-verdigris bg-verdigris/15 px-3 py-1.5 font-mono text-xs uppercase text-verdigris"
+                      className="rounded-full bg-pastel-mintBg px-3.5 py-1.5 text-xs font-bold text-pastel-mintText"
                     >
-                      Published in Folio ({selectedTask.portfolioProject.score}/100) →
+                      Terbit di Portofolio ({selectedTask.portfolioProject.score}/100) →
                     </Link>
                   )}
                 </div>
 
                 <div className="mt-5 space-y-5 text-sm">
                   <div>
-                    <h3 className="font-mono text-xs uppercase tracking-widest text-brass">
-                      Problem Statement
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-brand">
+                      Rumusan Masalah
                     </h3>
-                    <p className="mt-1.5 leading-relaxed text-parchment/90">
+                    <p className="mt-1.5 leading-relaxed text-ink">
                       {selectedTask.problemStatement}
                     </p>
                   </div>
 
                   <div>
-                    <h3 className="font-mono text-xs uppercase tracking-widest text-vellum">
-                      Real-World Context
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
+                      Konteks Dunia Nyata
                     </h3>
-                    <p className="mt-1.5 leading-relaxed text-vellum">
+                    <p className="mt-1.5 leading-relaxed text-muted">
                       {selectedTask.realWorldContext}
                     </p>
                   </div>
 
                   {selectedTask.technicalConstraints?.length > 0 && (
                     <div>
-                      <h3 className="font-mono text-xs uppercase tracking-widest text-vellum">
-                        Technical / Creative Constraints
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
+                        Batasan Teknis / Kreatif
                       </h3>
-                      <ul className="mt-2 space-y-1 text-xs text-parchment">
+                      <ul className="mt-2 space-y-1.5 text-xs text-ink">
                         {selectedTask.technicalConstraints.map((c, i) => (
-                          <li key={i} className="font-mono">
-                            — {c}
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
+                            <span>{c}</span>
                           </li>
                         ))}
                       </ul>
@@ -333,17 +351,19 @@ function TasksWorkspace() {
 
                   {Array.isArray(selectedTask.acceptanceCriteria) && (
                     <div>
-                      <h3 className="font-mono text-xs uppercase tracking-widest text-brass">
-                        Acceptance Criteria &amp; Rubric (Pass ≥ 80)
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-brand">
+                        Kriteria Penerimaan &amp; Rubrik (Lulus ≥ 80)
                       </h3>
-                      <div className="mt-2 divide-y divide-rule border border-rule bg-obsidian">
+                      <div className="mt-2 divide-y divide-subtle overflow-hidden rounded-2xl border border-subtle bg-surfaceSoft">
                         {selectedTask.acceptanceCriteria.map((ac, i) => (
-                          <div key={i} className="flex items-start justify-between gap-4 p-3">
+                          <div key={i} className="flex items-start justify-between gap-4 p-3.5">
                             <div>
-                              <p className="font-mono text-xs text-brass">{ac.id}</p>
-                              <p className="mt-0.5 text-xs text-parchment">{ac.criterion}</p>
+                              <p className="font-mono text-xs font-bold text-brand">{ac.id}</p>
+                              <p className="mt-0.5 text-xs text-ink">{ac.criterion}</p>
                             </div>
-                            <span className="font-mono text-xs text-vellum">{ac.weight}%</span>
+                            <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-xs font-bold text-ink">
+                              {ac.weight}%
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -352,34 +372,36 @@ function TasksWorkspace() {
                 </div>
               </div>
 
-              {/* Submission Form */}
-              <form onSubmit={handleSubmitWork} className="editorial-card space-y-4 p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4">
-                  <h3 className="font-serif text-2xl">Submit Deliverable for AI Audit</h3>
+              {/* Form Pengumpulan */}
+              <form onSubmit={handleSubmitWork} className="clean-card space-y-4 p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle pb-4">
+                  <h3 className="font-display text-lg font-bold text-ink">
+                    Kumpulkan Karya untuk Audit AI
+                  </h3>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setSubType("GITHUB_REPO")}
-                      className={`flex items-center gap-1.5 border px-3 py-1.5 font-mono text-xs uppercase ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                         subType === "GITHUB_REPO"
-                          ? "border-brass bg-brass/15 text-brass"
-                          : "border-rule text-vellum"
+                          ? "bg-brand text-white"
+                          : "bg-canvas text-muted hover:text-ink"
                       }`}
                     >
                       <GitBranch className="h-3.5 w-3.5" />
-                      <span>GitHub Repo</span>
+                      <span>Repo GitHub</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setSubType("RICH_TEXT")}
-                      className={`flex items-center gap-1.5 border px-3 py-1.5 font-mono text-xs uppercase ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                         subType === "RICH_TEXT"
-                          ? "border-brass bg-brass/15 text-brass"
-                          : "border-rule text-vellum"
+                          ? "bg-brand text-white"
+                          : "bg-canvas text-muted hover:text-ink"
                       }`}
                     >
                       <FileCode2 className="h-3.5 w-3.5" />
-                      <span>Markdown / Script</span>
+                      <span>Teks / Naskah</span>
                     </button>
                   </div>
                 </div>
@@ -387,38 +409,38 @@ function TasksWorkspace() {
                 {subType === "GITHUB_REPO" && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block font-mono text-xs uppercase text-vellum">
-                        GitHub Repository URL
+                      <label className="block text-xs font-semibold text-ink">
+                        URL Repositori GitHub
                       </label>
                       <input
                         type="url"
                         required
                         value={githubRepoUrl}
                         onChange={(e) => setGithubRepoUrl(e.target.value)}
-                        placeholder="https://github.com/username/project-repo"
-                        className="editorial-input mt-1 w-full px-3 py-2 text-sm"
+                        placeholder="https://github.com/username/proyek"
+                        className="clean-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-xs uppercase text-vellum">
-                        Live Demo URL (Optional)
+                      <label className="block text-xs font-semibold text-ink">
+                        URL Demo Langsung (Opsional)
                       </label>
                       <input
                         type="url"
                         value={liveDemoUrl}
                         onChange={(e) => setLiveDemoUrl(e.target.value)}
-                        placeholder="https://demo.yourdomain.com"
-                        className="editorial-input mt-1 w-full px-3 py-2 text-sm"
+                        placeholder="https://demo.domainkamu.com"
+                        className="clean-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
                       />
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <label className="block font-mono text-xs uppercase text-vellum">
+                  <label className="block text-xs font-semibold text-ink">
                     {subType === "GITHUB_REPO"
-                      ? "Architecture Notes / Context for Grader (Optional)"
-                      : "Rich Text / Translation / Creative Script (Markdown)"}
+                      ? "Catatan Arsitektur untuk Auditor (Opsional)"
+                      : "Isi Karya / Terjemahan / Naskah (Markdown)"}
                   </label>
                   <textarea
                     rows={subType === "RICH_TEXT" ? 8 : 3}
@@ -427,15 +449,15 @@ function TasksWorkspace() {
                     onChange={(e) => setContentMarkdown(e.target.value)}
                     placeholder={
                       subType === "GITHUB_REPO"
-                        ? "Summarize key design decisions or trade-offs..."
-                        : "Write or paste your full deliverable in Markdown..."
+                        ? "Jelaskan keputusan arsitektur atau trade-off penting..."
+                        : "Tulis atau tempel hasil karyamu dalam format Markdown..."
                     }
-                    className="editorial-input mt-1 w-full p-3 font-mono text-xs leading-relaxed"
+                    className="clean-input mt-1.5 w-full p-3.5 font-mono text-xs leading-relaxed"
                   />
                 </div>
 
                 {gradeError && (
-                  <div className="border border-crimson/60 bg-crimson/10 p-3 font-mono text-xs text-crimson">
+                  <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-700">
                     {gradeError}
                   </div>
                 )}
@@ -443,38 +465,44 @@ function TasksWorkspace() {
                 <button
                   type="submit"
                   disabled={grading}
-                  className="btn-brass px-5 py-2.5 font-mono text-xs uppercase tracking-widest"
+                  className="btn-primary px-6 py-2.5 text-xs"
                 >
                   {grading
-                    ? "Auditing Codebase / Artifact with Gemini..."
-                    : "Run AI Auto-Grader"}
+                    ? "Sedang Mengaudit dengan Gemini AI..."
+                    : "Jalankan Audit Nilai Otomatis"}
                 </button>
               </form>
 
-              {/* Latest AI Grading Report */}
+              {/* Hasil Audit AI */}
               {latestSubmission && latestSubmission.status === "GRADED" && (
-                <div className="editorial-card p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
+                <div className="clean-card p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-subtle pb-4">
                     <div className="flex items-center gap-3">
                       {latestSubmission.passed ? (
-                        <CheckCircle2 className="h-6 w-6 text-verdigris" />
+                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pastel-mintBg text-pastel-mintText">
+                          <CheckCircle2 className="h-6 w-6" />
+                        </div>
                       ) : (
-                        <AlertTriangle className="h-6 w-6 text-crimson" />
+                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
+                          <AlertTriangle className="h-6 w-6" />
+                        </div>
                       )}
                       <div>
-                        <p className="font-mono text-xs uppercase tracking-widest text-vellum">
-                          AI Audit Verdict
+                        <p className="text-xs font-semibold text-muted">
+                          Hasil Penilaian Mentor AI
                         </p>
-                        <h3 className="font-serif text-2xl">
-                          {latestSubmission.passed ? "PASSED — Exported to Portfolio" : "REMEDIAL — SM-2 Review Scheduled"}
+                        <h3 className="font-display text-xl font-bold text-ink">
+                          {latestSubmission.passed
+                            ? "LULUS — Terbit ke Portofolio"
+                            : "PERLU REVISI — Ulasan SM-2 Dijadwalkan"}
                         </h3>
                       </div>
                     </div>
                     <span
-                      className={`border px-4 py-2 font-mono text-xl ${
+                      className={`rounded-2xl px-4 py-2 font-mono text-xl font-extrabold ${
                         latestSubmission.passed
-                          ? "border-verdigris bg-verdigris/15 text-verdigris"
-                          : "border-crimson bg-crimson/15 text-crimson"
+                          ? "bg-pastel-mintBg text-pastel-mintText"
+                          : "bg-rose-100 text-rose-700"
                       }`}
                     >
                       {latestSubmission.score}/100
@@ -482,151 +510,158 @@ function TasksWorkspace() {
                   </div>
 
                   {latestSubmission.aiCritique?.summary && (
-                    <p className="mt-4 text-sm leading-relaxed text-parchment">
+                    <p className="mt-4 text-sm leading-relaxed text-ink">
                       {latestSubmission.aiCritique.summary}
                     </p>
                   )}
 
                   <div className="mt-5 grid gap-4 md:grid-cols-2">
-                    <div className="border border-rule bg-obsidian p-4">
-                      <p className="font-mono text-xs uppercase text-verdigris">Strengths</p>
-                      <ul className="mt-2 space-y-1.5 text-xs text-vellum">
+                    <div className="rounded-2xl bg-pastel-mintBg/50 p-4">
+                      <p className="text-xs font-bold uppercase tracking-wider text-pastel-mintText">
+                        Kelebihan
+                      </p>
+                      <ul className="mt-2 space-y-1.5 text-xs text-ink">
                         {latestSubmission.aiCritique?.strengths?.map((s, i) => (
                           <li key={i}>+ {s}</li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="border border-rule bg-obsidian p-4">
-                      <p className="font-mono text-xs uppercase text-crimson">
-                        Flaws &amp; Security/Perf Tips
+                    <div className="rounded-2xl bg-rose-50 p-4">
+                      <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
+                        Kekurangan &amp; Tips Keamanan/Optimasi
                       </p>
-                      <ul className="mt-2 space-y-1.5 text-xs text-vellum">
+                      <ul className="mt-2 space-y-1.5 text-xs text-ink">
                         {latestSubmission.aiCritique?.flaws?.map((f, i) => (
                           <li key={i}>— {f}</li>
                         ))}
-                        {latestSubmission.aiCritique?.securityAndOptimizationTips?.map((t, i) => (
-                          <li key={`tip-${i}`} className="text-brass">
-                            * {t}
-                          </li>
-                        ))}
+                        {latestSubmission.aiCritique?.securityAndOptimizationTips?.map(
+                          (t, i) => (
+                            <li key={`tip-${i}`} className="font-medium text-brand">
+                              ★ {t}
+                            </li>
+                          )
+                        )}
                       </ul>
                     </div>
                   </div>
 
-                  {latestSubmission.revisionSteps && latestSubmission.revisionSteps.length > 0 && (
-                    <div className="mt-5 border-t border-rule pt-4">
-                      <p className="font-mono text-xs uppercase tracking-widest text-brass">
-                        Actionable Revision Steps
-                      </p>
-                      <div className="mt-2 space-y-2">
-                        {latestSubmission.revisionSteps.map((r, i) => (
-                          <div
-                            key={i}
-                            className="flex flex-wrap items-center justify-between gap-2 border border-rule bg-obsidian p-3 text-xs"
-                          >
-                            <div>
-                              <span className="mr-2 font-mono text-crimson">[{r.priority}]</span>
-                              <span className="text-parchment">{r.step}</span>
+                  {latestSubmission.revisionSteps &&
+                    latestSubmission.revisionSteps.length > 0 && (
+                      <div className="mt-5 border-t border-subtle pt-4">
+                        <p className="text-xs font-bold uppercase tracking-wider text-brand">
+                          Langkah Revisi yang Disarankan
+                        </p>
+                        <div className="mt-2 space-y-2">
+                          {latestSubmission.revisionSteps.map((r, i) => (
+                            <div
+                              key={i}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surfaceSoft p-3 text-xs"
+                            >
+                              <div>
+                                <span className="mr-2 rounded bg-rose-100 px-1.5 py-0.5 font-mono font-bold text-rose-700">
+                                  {r.priority}
+                                </span>
+                                <span className="text-ink">{r.step}</span>
+                              </div>
+                              <span className="font-mono text-[11px] text-muted">
+                                {r.file_or_section}
+                              </span>
                             </div>
-                            <span className="font-mono text-[11px] text-vellum">
-                              {r.file_or_section}
-                            </span>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
                 </div>
               )}
             </>
           ) : (
-            <div className="editorial-card p-10 text-center text-vellum">
-              Select a project task on the left or generate one in Library &amp; Mentor.
+            <div className="clean-card p-10 text-center text-sm text-muted">
+              Pilih proyek di sebelah kiri atau buat proyek baru di menu Perpustakaan.
             </div>
           )}
 
-          {/* Adaptive Scheduler Configuration */}
-          <section id="scheduler" className="editorial-panel p-6">
-            <div className="border-b border-rule pb-4">
-              <p className="font-mono text-xs uppercase tracking-widest text-brass">
-                Module 05 / Adaptive SM-2 Scheduler &amp; n8n Sync
+          {/* Pengaturan Penjadwal Adaptif SM-2 */}
+          <section id="scheduler" className="clean-card p-6">
+            <div className="border-b border-subtle pb-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand">
+                Penjadwal Belajar Adaptif (SM-2) &amp; Integrasi n8n
               </p>
-              <h3 className="mt-1 font-serif text-2xl">
-                Capacity, Domain Weighting &amp; Webhook Hooks
+              <h3 className="mt-1 font-display text-xl font-bold text-ink">
+                Kapasitas Jam Belajar &amp; Bobot Bidang
               </h3>
             </div>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <div>
-                <label className="block font-mono text-[11px] uppercase text-vellum">
-                  Weekday Hrs/Day
+                <label className="block text-[11px] font-semibold text-muted">
+                  Jam/Hari (Kerja)
                 </label>
                 <input
                   type="number"
                   step="0.5"
                   value={weekdayHours}
                   onChange={(e) => setWeekdayHours(Number(e.target.value))}
-                  className="editorial-input mt-1 w-full px-3 py-2 font-mono text-sm"
+                  className="clean-input mt-1 w-full px-3 py-2 font-mono text-sm"
                 />
               </div>
               <div>
-                <label className="block font-mono text-[11px] uppercase text-vellum">
-                  Weekend Hrs/Day
+                <label className="block text-[11px] font-semibold text-muted">
+                  Jam/Hari (Akhir Pekan)
                 </label>
                 <input
                   type="number"
                   step="0.5"
                   value={weekendHours}
                   onChange={(e) => setWeekendHours(Number(e.target.value))}
-                  className="editorial-input mt-1 w-full px-3 py-2 font-mono text-sm"
+                  className="clean-input mt-1 w-full px-3 py-2 font-mono text-sm"
                 />
               </div>
               <div>
-                <label className="block font-mono text-[11px] uppercase text-vellum">
-                  Tech Weight %
+                <label className="block text-[11px] font-semibold text-muted">
+                  Bobot Tech (%)
                 </label>
                 <input
                   type="number"
                   value={weightTech}
                   onChange={(e) => setWeightTech(Number(e.target.value))}
-                  className="editorial-input mt-1 w-full px-3 py-2 font-mono text-sm"
+                  className="clean-input mt-1 w-full px-3 py-2 font-mono text-sm"
                 />
               </div>
               <div>
-                <label className="block font-mono text-[11px] uppercase text-vellum">
-                  Language %
+                <label className="block text-[11px] font-semibold text-muted">
+                  Bobot Bahasa (%)
                 </label>
                 <input
                   type="number"
                   value={weightLang}
                   onChange={(e) => setWeightLang(Number(e.target.value))}
-                  className="editorial-input mt-1 w-full px-3 py-2 font-mono text-sm"
+                  className="clean-input mt-1 w-full px-3 py-2 font-mono text-sm"
                 />
               </div>
               <div>
-                <label className="block font-mono text-[11px] uppercase text-vellum">
-                  Creative %
+                <label className="block text-[11px] font-semibold text-muted">
+                  Bobot Kreatif (%)
                 </label>
                 <input
                   type="number"
                   value={weightCreative}
                   onChange={(e) => setWeightCreative(Number(e.target.value))}
-                  className="editorial-input mt-1 w-full px-3 py-2 font-mono text-sm"
+                  className="clean-input mt-1 w-full px-3 py-2 font-mono text-sm"
                 />
               </div>
             </div>
 
             <div className="mt-4">
-              <label className="block font-mono text-[11px] uppercase text-vellum">
-                n8n Home-Server Webhook URL (Google Tasks / WhatsApp / Telegram)
+              <label className="block text-[11px] font-semibold text-muted">
+                URL Webhook n8n (Sinkron Google Tasks / Kalender / WhatsApp / Telegram)
               </label>
               <input
                 type="url"
                 value={n8nUrl}
                 onChange={(e) => setN8nUrl(e.target.value)}
-                placeholder="https://n8n.yourdomain.com/webhook/nexus-daily-tasks"
-                className="editorial-input mt-1 w-full px-3 py-2 font-mono text-xs"
+                placeholder="https://n8n.domainkamu.com/webhook/nexus-daily-tasks"
+                className="clean-input mt-1 w-full px-3.5 py-2 font-mono text-xs"
               />
             </div>
 
@@ -634,29 +669,29 @@ function TasksWorkspace() {
               <button
                 type="button"
                 onClick={() => savePreferencesAndPlan("generate")}
-                className="btn-brass inline-flex items-center gap-1.5 px-4 py-2 font-mono text-xs uppercase"
+                className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
               >
                 <CalendarClock className="h-3.5 w-3.5" />
-                <span>Save &amp; Rebuild Schedule</span>
+                <span>Simpan &amp; Susun Jadwal</span>
               </button>
               <button
                 type="button"
                 onClick={() => savePreferencesAndPlan("reschedule_missed")}
-                className="btn-outline inline-flex items-center gap-1.5 px-4 py-2 font-mono text-xs uppercase"
+                className="btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                <span>1-Click Reschedule Missed</span>
+                <span>Jadwalkan Ulang Sesi Terlewat</span>
               </button>
               <button
                 type="button"
                 onClick={() => savePreferencesAndPlan("sync_n8n")}
-                className="btn-outline inline-flex items-center gap-1.5 px-4 py-2 font-mono text-xs uppercase"
+                className="btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>Push to n8n</span>
+                <span>Kirim ke n8n</span>
               </button>
               {schedStatus && (
-                <span className="font-mono text-xs text-brass">{schedStatus}</span>
+                <span className="text-xs font-semibold text-brand">{schedStatus}</span>
               )}
             </div>
           </section>
@@ -668,7 +703,11 @@ function TasksWorkspace() {
 
 export default function TasksPage() {
   return (
-    <Suspense fallback={<div className="p-8 font-mono text-xs text-vellum">Loading Mentor Console...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-sm text-muted">Memuat konsol proyek...</div>
+      }
+    >
       <TasksWorkspace />
     </Suspense>
   );

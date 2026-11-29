@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const newsreader = Newsreader({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-newsreader",
+  variable: "--font-plus-jakarta",
   display: "swap",
 });
 
@@ -21,9 +21,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NEXUS-EDU — Personal AI Mentor & Career Compass",
+  title: "NEXUS-EDU — Mentor AI Pribadi & Kompas Karir",
   description:
-    "Hybrid AI E-Learning, Adaptive SM-2 Scheduler, GitHub Auto-Grader, Portfolio Generator & 1–5 Year Future-Skill Radar.",
+    "Sistem belajar adaptif SM-2, penerjemah materi teknis Indonesia, audit kode GitHub otomatis, portofolio terverifikasi, dan radar keahlian 1–5 tahun.",
 };
 
 export default function RootLayout({
@@ -33,10 +33,10 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      className={`${newsreader.variable} ${inter.variable} ${jetbrains.variable}`}
+      lang="id"
+      className={`${plusJakarta.variable} ${inter.variable} ${jetbrains.variable}`}
     >
-      <body className="min-h-screen bg-obsidian font-sans text-parchment antialiased">
+      <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         {children}
       </body>
     </html>

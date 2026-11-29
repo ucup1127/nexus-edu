@@ -27,19 +27,31 @@ type SkillNode = {
 };
 
 const HORIZONS: Array<{ key: Forecast["horizon"]; label: string }> = [
-  { key: "YEARS_1_2", label: "Horizon 1–2 Years" },
-  { key: "YEARS_3_4", label: "Horizon 3–4 Years" },
-  { key: "YEARS_5_PLUS", label: "Horizon 5+ Years" },
+  { key: "YEARS_1_2", label: "Horison 1–2 Tahun" },
+  { key: "YEARS_3_4", label: "Horison 3–4 Tahun" },
+  { key: "YEARS_5_PLUS", label: "Horison 5+ Tahun" },
 ];
 
 const QUADRANTS: Array<{
   key: Forecast["quadrant"];
   title: string;
-  color: string;
+  badgeStyle: string;
 }> = [
-  { key: "HIGH_LEVERAGE", title: "1. High-Leverage / Complementary", color: "text-verdigris border-verdigris/40" },
-  { key: "COMMODITIZED", title: "2. Commoditized (Deprioritize)", color: "text-crimson border-crimson/40" },
-  { key: "HUMAN_MOAT", title: "3. Human-Centric Moat", color: "text-brass border-brass/40" },
+  {
+    key: "HIGH_LEVERAGE",
+    title: "1. Berdaya Ungkit Tinggi (Prioritas Belajar)",
+    badgeStyle: "bg-pastel-mintBg text-pastel-mintText",
+  },
+  {
+    key: "COMMODITIZED",
+    title: "2. Terkomoditisasi (Kurangi Usaha Manual)",
+    badgeStyle: "bg-rose-100 text-rose-700",
+  },
+  {
+    key: "HUMAN_MOAT",
+    title: "3. Keunggulan Manusia (Strategi & Selera)",
+    badgeStyle: "bg-pastel-amberBg text-pastel-amberText",
+  },
 ];
 
 export default function RadarPage() {
@@ -49,7 +61,6 @@ export default function RadarPage() {
   const [predicting, setPredicting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  // Add skill form
   const [skillName, setSkillName] = useState("");
   const [skillDomain, setSkillDomain] = useState("SOFTWARE_AI");
   const [proficiency, setProficiency] = useState(65);
@@ -76,13 +87,13 @@ export default function RadarPage() {
         body: JSON.stringify({ injectTopN: 3 }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Prediction failed");
+      if (!res.ok) throw new Error(data.error || "Prediksi gagal");
       setStatusMsg(
-        `Scanned ${data.signals_collected} arXiv & GitHub signals. Generated ${data.forecast_count} forecasts & injected ${data.injected_tasks?.length ?? 0} backlog tasks.`
+        `Berhasil memindai ${data.signals_collected} sinyal arXiv & GitHub, menghasilkan ${data.forecast_count} prediksi, dan menambahkan ${data.injected_tasks?.length ?? 0} tugas ke antrean belajar.`
       );
       await loadRadar();
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : "Error running prediction");
+      setStatusMsg(err instanceof Error ? err.message : "Gagal menjalankan radar");
     } finally {
       setPredicting(false);
     }
@@ -108,17 +119,17 @@ export default function RadarPage() {
 
   return (
     <AppShell>
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-brand-tint bg-gradient-to-r from-[#EAF3FF] to-[#F6FAFF] p-6 sm:p-8">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-brass">
-            Module 06 / arXiv cs.AI &amp; GitHub Trending Intelligence
-          </p>
-          <h1 className="mt-1 font-serif text-4xl">
-            1–5 Year Future-Skill Radar Matrix
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand shadow-sm">
+            Intelijen Tren arXiv cs.AI &amp; GitHub Populer
+          </span>
+          <h1 className="mt-3 font-display text-2xl font-extrabold text-ink sm:text-3xl">
+            Radar Keahlian Masa Depan (1–5 Tahun)
           </h1>
           {generatedAt && (
-            <p className="mt-1 font-mono text-[11px] text-vellum">
-              Last Sweep: {new Date(generatedAt).toLocaleString()}
+            <p className="mt-1 text-xs text-muted">
+              Pemindaian Terakhir: {new Date(generatedAt).toLocaleString("id-ID")}
             </p>
           )}
         </div>
@@ -126,44 +137,47 @@ export default function RadarPage() {
         <button
           onClick={runPrediction}
           disabled={predicting}
-          className="btn-brass inline-flex items-center gap-2 px-5 py-2.5 font-mono text-xs uppercase tracking-widest"
+          className="btn-primary inline-flex items-center gap-2 px-5 py-3 text-xs sm:text-sm"
         >
           <Radar className="h-4 w-4" />
-          <span>{predicting ? "Scraping Signals & Predicting..." : "Run Live Trend Sweep"}</span>
+          <span>{predicting ? "Memindai Sinyal & Memprediksi..." : "Pindai Tren Terbaru"}</span>
         </button>
       </div>
 
       {statusMsg && (
-        <div className="mt-5 border border-verdigris/60 bg-verdigris/10 p-3.5 font-mono text-xs text-parchment">
+        <div className="mt-5 rounded-2xl border border-emerald-200 bg-pastel-mintBg p-4 text-xs font-semibold text-pastel-mintText">
           {statusMsg}
         </div>
       )}
 
-      {/* SkillGraph Editor */}
-      <section className="editorial-panel mt-6 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
+      {/* Pengelola Grafik Keahlian Pribadi */}
+      <section className="clean-card mt-6 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-subtle pb-4">
           <div>
-            <h2 className="font-serif text-xl">Your Current SkillGraph ({skillNodes.length})</h2>
-            <p className="text-xs text-vellum">
-              The prediction worker compares live external signals against these nodes.
+            <h2 className="font-display text-lg font-bold text-ink">
+              Grafik Keahlianmu Saat Ini ({skillNodes.length})
+            </h2>
+            <p className="text-xs text-muted">
+              Sistem membandingkan sinyal riset &amp; industri terbaru dengan daftar keahlian ini.
             </p>
           </div>
+
           <form onSubmit={addSkillNode} className="flex flex-wrap items-center gap-2">
             <input
               type="text"
               value={skillName}
               onChange={(e) => setSkillName(e.target.value)}
-              placeholder="e.g., TypeScript, RAG Eval, Japanese N3"
-              className="editorial-input px-3 py-1.5 text-xs"
+              placeholder="Contoh: TypeScript, Evaluasi RAG, Bahasa Jepang"
+              className="clean-input px-3.5 py-2 text-xs"
             />
             <select
               value={skillDomain}
               onChange={(e) => setSkillDomain(e.target.value)}
-              className="editorial-input px-2.5 py-1.5 text-xs"
+              className="clean-input px-3 py-2 text-xs"
             >
-              <option value="SOFTWARE_AI">Tech</option>
-              <option value="FOREIGN_LANG">Lang</option>
-              <option value="CREATIVE_DIR">Creative</option>
+              <option value="SOFTWARE_AI">Teknologi</option>
+              <option value="FOREIGN_LANG">Bahasa</option>
+              <option value="CREATIVE_DIR">Kreatif</option>
             </select>
             <input
               type="number"
@@ -171,41 +185,44 @@ export default function RadarPage() {
               max={100}
               value={proficiency}
               onChange={(e) => setProficiency(Number(e.target.value))}
-              className="editorial-input w-20 px-2.5 py-1.5 font-mono text-xs"
+              className="clean-input w-20 px-3 py-2 font-mono text-xs"
             />
-            <button type="submit" className="btn-outline flex items-center gap-1 px-3 py-1.5 font-mono text-xs uppercase">
+            <button
+              type="submit"
+              className="btn-secondary inline-flex items-center gap-1 px-4 py-2 text-xs"
+            >
               <Plus className="h-3.5 w-3.5" />
-              <span>Add</span>
+              <span>Tambah</span>
             </button>
           </form>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
           {skillNodes.length === 0 ? (
-            <span className="font-mono text-xs text-vellum">
-              No skills seeded yet — add your core skills above before running the radar sweep.
+            <span className="text-xs text-muted">
+              Belum ada keahlian tercatat — tambahkan keahlian utamamu di atas sebelum memindai tren.
             </span>
           ) : (
             skillNodes.map((node) => (
               <div
                 key={node.id}
-                className="border border-rule bg-obsidian px-3 py-1.5 font-mono text-xs"
+                className="inline-flex items-center gap-2 rounded-full border border-subtle bg-surfaceSoft px-3.5 py-1.5 text-xs"
               >
-                <span className="text-parchment">{node.name}</span>
-                <span className="ml-2 text-brass">{node.proficiency}%</span>
+                <span className="font-semibold text-ink">{node.name}</span>
+                <span className="font-mono font-bold text-brand">{node.proficiency}%</span>
               </div>
             ))
           )}
         </div>
       </section>
 
-      {/* 3x3 Horizon x Quadrant Matrix */}
-      <div className="mt-8 space-y-8">
+      {/* Matriks 3 Horison x 3 Kuadran */}
+      <div className="mt-6 space-y-6">
         {HORIZONS.map((h) => {
           const itemsForHorizon = forecasts.filter((f) => f.horizon === h.key);
           return (
-            <section key={h.key} className="editorial-card p-6">
-              <h2 className="border-b border-rule pb-3 font-serif text-2xl text-parchment">
+            <section key={h.key} className="clean-card p-6">
+              <h2 className="border-b border-subtle pb-3 font-display text-xl font-bold text-ink">
                 {h.label}
               </h2>
 
@@ -213,50 +230,61 @@ export default function RadarPage() {
                 {QUADRANTS.map((q) => {
                   const cells = itemsForHorizon.filter((f) => f.quadrant === q.key);
                   return (
-                    <div key={q.key} className="border border-rule bg-obsidian p-4">
-                      <h3 className={`border-b pb-2 font-mono text-xs uppercase tracking-wider ${q.color}`}>
+                    <div
+                      key={q.key}
+                      className="rounded-2xl border border-subtle bg-surfaceSoft p-4"
+                    >
+                      <span
+                        className={`inline-block rounded-full px-3 py-1 text-[11px] font-bold ${q.badgeStyle}`}
+                      >
                         {q.title}
-                      </h3>
+                      </span>
 
-                      <div className="mt-3 space-y-3">
+                      <div className="mt-4 space-y-3">
                         {cells.length === 0 ? (
-                          <p className="text-xs text-vellum">No forecast entries in this cell yet.</p>
+                          <p className="text-xs text-muted">
+                            Belum ada data prediksi pada kuadran ini.
+                          </p>
                         ) : (
                           cells.map((item) => (
-                            <div key={item.id} className="border-b border-rule pb-3 last:border-b-0 last:pb-0">
+                            <div
+                              key={item.id}
+                              className="rounded-2xl border border-subtle bg-white p-3.5"
+                            >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-medium text-parchment">
+                                <span className="font-display text-sm font-bold text-ink">
                                   {item.skillName}
                                 </span>
-                                <span className="font-mono text-[10px] text-vellum">
+                                <span className="font-mono text-[11px] font-semibold text-muted">
                                   {(item.confidenceScore * 100).toFixed(0)}%
                                 </span>
                               </div>
                               {item.injectedToBacklog && (
-                                <span className="mt-1 inline-flex items-center gap-1 font-mono text-[10px] uppercase text-verdigris">
+                                <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-pastel-mintBg px-2 py-0.5 text-[10px] font-bold text-pastel-mintText">
                                   <Sparkles className="h-3 w-3" />
-                                  Injected to Task Backlog
+                                  Masuk Antrean Tugas
                                 </span>
                               )}
-                              <p className="mt-1.5 text-xs leading-relaxed text-vellum">
+                              <p className="mt-2 text-xs leading-relaxed text-muted">
                                 {item.rationale}
                               </p>
-                              {Array.isArray(item.signalSources) && item.signalSources.length > 0 && (
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                  {item.signalSources.slice(0, 2).map((sig, idx) => (
-                                    <a
-                                      key={idx}
-                                      href={sig.url}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="inline-flex items-center gap-0.5 font-mono text-[10px] text-brass hover:underline"
-                                    >
-                                      <span>[{sig.source}]</span>
-                                      <ArrowUpRight className="h-2.5 w-2.5" />
-                                    </a>
-                                  ))}
-                                </div>
-                              )}
+                              {Array.isArray(item.signalSources) &&
+                                item.signalSources.length > 0 && (
+                                  <div className="mt-2.5 flex flex-wrap gap-2">
+                                    {item.signalSources.slice(0, 2).map((sig, idx) => (
+                                      <a
+                                        key={idx}
+                                        href={sig.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand hover:underline"
+                                      >
+                                        <span>[{sig.source}]</span>
+                                        <ArrowUpRight className="h-3 w-3" />
+                                      </a>
+                                    ))}
+                                  </div>
+                                )}
                             </div>
                           ))
                         )}
