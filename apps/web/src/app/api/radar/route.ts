@@ -1,8 +1,12 @@
 import { LearningDomain, SkillCategoryTag } from "@prisma/client";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import {
+  MACRO_REPORT_SKILL_MARKER,
+  predictGlobalTrendsDirect,
+  type GlobalMacroReport,
+} from "@/lib/ai-services";
 import { requireOwnerApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { workerPost } from "@/lib/worker";
 
 export async function GET() {
   const { user, errorResponse } = await requireOwnerApi();
@@ -14,10 +18,13 @@ export async function GET() {
     select: { generatedBatchId: true, createdAt: true },
   });
 
-  const [forecasts, skillNodes] = await Promise.all([
+  const [allBatchRows, skillNodes] = await Promise.all([
     latestForecast
       ? prisma.skillForecast.findMany({
-          where: { userId: user.id, generatedBatchId: latestForecast.generatedBatchId },
+          where: {
+            userId: user.id,
+            generatedBatchId: latestForecast.generatedBatchId,
+          },
           orderBy: [{ horizon: "asc" }, { confidenceScore: "desc" }],
         })
       : Promise.resolve([]),
@@ -27,32 +34,41 @@ export async function GET() {
     }),
   ]);
 
+  const macroRow = allBatchRows.find(
+    (r) => r.skillName === MACRO_REPORT_SKILL_MARKER
+  );
+  const forecasts = allBatchRows.filter(
+    (r) => r.skillName !== MACRO_REPORT_SKILL_MARKER
+  );
+
+  const macroReport = macroRow
+    ? (macroRow.signalSources as unknown as GlobalMacroReport)
+    : null;
+
   return NextResponse.json({
     batchId: latestForecast?.generatedBatchId ?? null,
     generatedAt: latestForecast?.createdAt ?? null,
+    macroReport,
     forecasts,
     skillNodes,
   });
 }
 
-export async function POST(req: NextRequest) {
+export async function POST() {
   const { user, errorResponse } = await requireOwnerApi();
   if (errorResponse || !user) return errorResponse!;
 
   try {
-    const body = await req.json().catch(() => ({}));
-    const result = await workerPost("/worker/predict-skills", {
-      user_id: user.id,
-      inject_top_n: Number(body.injectTopN ?? 3),
-    });
+    const result = await predictGlobalTrendsDirect({ userId: user.id });
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Skill prediction failed";
+    const message =
+      err instanceof Error ? err.message : "Gagal memindai tren global dari internet";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
-export async function PUT(req: NextRequest) {
+export async function PUT(req: Request) {
   const { user, errorResponse } = await requireOwnerApi();
   if (errorResponse || !user) return errorResponse!;
 
@@ -68,7 +84,8 @@ export async function PUT(req: NextRequest) {
       update: {
         domain: (body.domain as LearningDomain) ?? undefined,
         category: body.category ? String(body.category) : undefined,
-        proficiency: body.proficiency !== undefined ? Number(body.proficiency) : undefined,
+        proficiency:
+          body.proficiency !== undefined ? Number(body.proficiency) : undefined,
         quadrantTag: (body.quadrantTag as SkillCategoryTag) ?? undefined,
         lastPracticedAt: new Date(),
       },

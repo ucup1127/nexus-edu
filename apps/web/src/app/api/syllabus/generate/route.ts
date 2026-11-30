@@ -1,6 +1,7 @@
+import { LearningDomain } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
+import { generateCourseSyllabusDirect } from "@/lib/ai-services";
 import { requireOwnerApi } from "@/lib/auth";
-import { workerPost } from "@/lib/worker";
 
 export async function POST(req: NextRequest) {
   const { user, errorResponse } = await requireOwnerApi();
@@ -8,13 +9,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const result = await workerPost("/worker/generate-syllabus", {
-      user_id: user.id,
-      material_ids: Array.isArray(body.materialIds) ? body.materialIds : [],
-      domain: body.domain ?? "SOFTWARE_AI",
-      target_level: body.targetLevel ?? "INTERMEDIATE",
-      focus_topic: body.focusTopic || null,
-      task_count: Number(body.taskCount ?? 3),
+    const result = await generateCourseSyllabusDirect({
+      userId: user.id,
+      materialIds: Array.isArray(body.materialIds) ? body.materialIds : [],
+      domain: (body.domain as LearningDomain) ?? LearningDomain.SOFTWARE_AI,
+      targetLevel: body.targetLevel ?? "INTERMEDIATE",
+      focusTopic: body.focusTopic ? String(body.focusTopic) : null,
+      sessionCount: Number(body.sessionCount ?? body.taskCount ?? 4),
     });
 
     return NextResponse.json(result, { status: 201 });

@@ -68,7 +68,11 @@ export default async function DashboardPage() {
       take: 5,
     }),
     prisma.skillForecast.findMany({
-      where: { userId: user.id, quadrant: "HIGH_LEVERAGE" },
+      where: {
+        userId: user.id,
+        quadrant: "HIGH_LEVERAGE",
+        skillName: { not: "__MACRO_WORLD_REPORT__" },
+      },
       orderBy: { createdAt: "desc" },
       take: 4,
     }),

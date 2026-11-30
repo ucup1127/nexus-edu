@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { suggestMaterialsDirect } from "@/lib/ai-services";
 import { requireOwnerApi } from "@/lib/auth";
 import { workerPost } from "@/lib/worker";
 
@@ -16,13 +17,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = await workerPost("/worker/suggest-materials", {
-      user_id: user.id,
-      topic,
-      domain: body.domain || null,
-      target_level: body.targetLevel || "INTERMEDIATE",
-    });
+    const targetLevel = body.targetLevel || "INTERMEDIATE";
 
+    try {
+      const workerBase = (process.env.WORKER_BASE_URL ?? "").trim();
+      if (workerBase && !(process.env.VERCEL && /localhost|127\.0\.0\.1/i.test(workerBase))) {
+        const result = await workerPost("/worker/suggest-materials", {
+          user_id: user.id,
+          topic,
+          domain: body.domain || null,
+          target_level: targetLevel,
+        });
+        return NextResponse.json(result);
+      }
+    } catch {
+      // Fallback to serverless web-grounded Gemini search
+    }
+
+    const result = await suggestMaterialsDirect({ topic, targetLevel });
     return NextResponse.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Gagal mencarikan saran materi";
