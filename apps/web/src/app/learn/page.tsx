@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, ExternalLink, Sparkles } from "lucide-react";
+import { BookOpen, Compass, ExternalLink, Library, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { CatalogBrowser } from "@/components/CatalogBrowser";
 import { MaterialFinder } from "@/components/MaterialFinder";
 import { DOMAIN_META, MATERIAL_STATUS_ID } from "@/lib/utils";
 
@@ -33,6 +34,7 @@ type Material = {
 };
 
 export default function LearnPage() {
+  const [discoveryTab, setDiscoveryTab] = useState<"AI_FINDER" | "CATALOG">("AI_FINDER");
   const [materials, setMaterials] = useState<Material[]>([]);
   const [selected, setSelected] = useState<Material | null>(null);
   const [selectedForSyllabus, setSelectedForSyllabus] = useState<string[]>([]);
@@ -108,14 +110,55 @@ export default function LearnPage() {
             Rangkuman Indonesia &amp; Generator Proyek
           </h1>
         </div>
-        <Link href="/ingest" className="btn-primary px-5 py-2.5 text-xs">
-          + Unggah Materi Baru
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setDiscoveryTab("CATALOG")}
+            className="btn-secondary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs"
+          >
+            <Library className="h-3.5 w-3.5 text-brand" />
+            <span>Katalog E-Book Gratis</span>
+          </button>
+          <Link href="/ingest" className="btn-primary px-5 py-2.5 text-xs">
+            + Unggah Materi Baru
+          </Link>
+        </div>
       </div>
 
-      {/* Pencari & Saran Materi AI */}
-      <div className="mt-6">
-        <MaterialFinder onMaterialIngested={refreshMaterials} />
+      {/* Switcher Saran AI & Katalog Free Programming Books */}
+      <div className="mt-6 space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setDiscoveryTab("AI_FINDER")}
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
+              discoveryTab === "AI_FINDER"
+                ? "bg-brand text-white shadow-sm"
+                : "bg-white text-muted ring-1 ring-subtle hover:text-ink"
+            }`}
+          >
+            <Compass className="h-3.5 w-3.5" />
+            <span>Saran Materi AI</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDiscoveryTab("CATALOG")}
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
+              discoveryTab === "CATALOG"
+                ? "bg-brand text-white shadow-sm"
+                : "bg-white text-muted ring-1 ring-subtle hover:text-ink"
+            }`}
+          >
+            <Library className="h-3.5 w-3.5" />
+            <span>Katalog E-Book &amp; Kursus (10.650+)</span>
+          </button>
+        </div>
+
+        {discoveryTab === "AI_FINDER" ? (
+          <MaterialFinder onMaterialIngested={refreshMaterials} />
+        ) : (
+          <CatalogBrowser onMaterialIngested={refreshMaterials} />
+        )}
       </div>
 
       {/* Generator Silabus AI Mentor */}

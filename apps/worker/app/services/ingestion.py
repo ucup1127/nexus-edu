@@ -39,10 +39,16 @@ def _extract_pdf_text(pdf_bytes: bytes) -> tuple[str, int]:
 
 
 def _fetch_url_text(url: str) -> str:
-    """Fetch and extract clean readable text from an article URL."""
+    """Fetch and extract clean readable text from an article, PDF, or markdown URL."""
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"}:
         raise ValueError("Only http/https URLs are supported")
+
+    host = (parsed.hostname or "").lower()
+    if "youtube.com" in host or "youtu.be" in host:
+        raise ValueError(
+            "Tautan video YouTube belum didukung untuk ekstraksi teks otomatis; buka tautan langsung atau gunakan materi teks/PDF/GitHub."
+        )
 
     headers = {
         "User-Agent": "NEXUS-EDU-Bot/1.0 (+https://nexus-edu.local)"
@@ -54,6 +60,13 @@ def _fetch_url_text(url: str) -> str:
         if "application/pdf" in content_type or url.lower().endswith(".pdf"):
             text, _ = _extract_pdf_text(resp.content)
             return text
+
+        if (
+            "text/plain" in content_type
+            or "text/markdown" in content_type
+            or url.lower().endswith((".md", ".txt"))
+        ):
+            return resp.text
 
         soup = BeautifulSoup(resp.text, "lxml")
         for tag in soup(["script", "style", "noscript", "nav", "footer", "aside"]):

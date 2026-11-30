@@ -14,6 +14,7 @@
     "prisma:generate": "npm --workspace=apps/web run prisma:generate",
     "prisma:migrate": "npm --workspace=apps/web run prisma:migrate",
     "prisma:push": "npm --workspace=apps/web run prisma:push",
+    "catalog:build": "node scripts/build-catalog.mjs",
     "docker:up": "docker compose up -d --build",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f worker minio"

@@ -3,8 +3,9 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { FileUp, Globe, Search, Sparkles } from "lucide-react";
+import { FileUp, Globe, Library, Search, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { CatalogBrowser, type CatalogItem } from "@/components/CatalogBrowser";
 
 type SearchMatch = {
   id: string;
@@ -22,6 +23,7 @@ function IngestContent() {
   const initialQuery = params.get("q") ?? "";
 
   const [mode, setMode] = useState<"FILE" | "URL">("FILE");
+  const [showCatalog, setShowCatalog] = useState(false);
   const [title, setTitle] = useState("");
   const [domain, setDomain] = useState("SOFTWARE_AI");
   const [sourceType, setSourceType] = useState("PDF");
@@ -87,7 +89,7 @@ function IngestContent() {
           body: JSON.stringify({
             title: title || sourceUrl,
             domain,
-            sourceType: "URL",
+            sourceType: sourceType === "EBOOK" ? "EBOOK" : "URL",
             originalLanguage,
             sourceUrl,
           }),
@@ -108,6 +110,18 @@ function IngestContent() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function handlePrefillFromCatalog(item: CatalogItem) {
+    setMode("URL");
+    setTitle(item.title);
+    setDomain(item.suggestedDomain);
+    setSourceType(item.kind === "book" ? "EBOOK" : "URL");
+    setOriginalLanguage(item.language);
+    setSourceUrl(item.url);
+    setResultMsg(null);
+    setErrorMsg(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function handleSearch(e: React.FormEvent) {
@@ -135,7 +149,10 @@ function IngestContent() {
           <div className="flex flex-wrap gap-2 border-b border-subtle pb-4">
             <button
               type="button"
-              onClick={() => setMode("FILE")}
+              onClick={() => {
+                setMode("FILE");
+                if (sourceType === "URL") setSourceType("PDF");
+              }}
               className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
                 mode === "FILE"
                   ? "bg-brand text-white shadow-sm"
@@ -156,6 +173,18 @@ function IngestContent() {
             >
               <Globe className="h-3.5 w-3.5" />
               <span>Ambil dari URL Artikel</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCatalog((v) => !v)}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                showCatalog
+                  ? "bg-pastel-mintBg text-pastel-mintText ring-1 ring-pastel-mintText/30"
+                  : "bg-canvas text-muted hover:text-ink"
+              }`}
+            >
+              <Library className="h-3.5 w-3.5" />
+              <span>{showCatalog ? "Sembunyikan Katalog" : "Pilih dari Katalog E-Book"}</span>
             </button>
           </div>
 
@@ -193,15 +222,23 @@ function IngestContent() {
                 Format Sumber
               </label>
               <select
-                value={mode === "URL" ? "URL" : sourceType}
+                value={mode === "URL" ? (sourceType === "EBOOK" ? "EBOOK" : "URL") : sourceType}
                 onChange={(e) => setSourceType(e.target.value)}
-                disabled={mode === "URL"}
                 className="clean-input mt-1.5 w-full px-3 py-2.5 text-sm"
               >
-                <option value="PDF">Dokumen PDF</option>
-                <option value="EBOOK">E-Book</option>
-                <option value="PAPER">Jurnal Riset</option>
-                <option value="MARKDOWN">Markdown</option>
+                {mode === "URL" ? (
+                  <>
+                    <option value="URL">Tautan URL</option>
+                    <option value="EBOOK">E-Book (URL)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="PDF">Dokumen PDF</option>
+                    <option value="EBOOK">E-Book</option>
+                    <option value="PAPER">Jurnal Riset</option>
+                    <option value="MARKDOWN">Markdown</option>
+                  </>
+                )}
               </select>
             </div>
 
@@ -335,6 +372,12 @@ function IngestContent() {
           </div>
         </section>
       </div>
+
+      {showCatalog && (
+        <div className="mt-6">
+          <CatalogBrowser onSelectForForm={handlePrefillFromCatalog} />
+        </div>
+      )}
     </AppShell>
   );
 }
