@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { DashboardActions, ScheduleSessionRow } from "@/components/DashboardClient";
-import { getOwnerUser } from "@/lib/auth";
+import { getOwnerIdentityFast } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DOMAIN_META, formatMinutes, TASK_STATUS_ID } from "@/lib/utils";
 
@@ -25,10 +25,11 @@ export const dynamic = "force-dynamic";
 const DAY_LABELS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 export default async function DashboardPage() {
-  const user = await getOwnerUser();
+  const user = await getOwnerIdentityFast();
   if (!user) redirect("/login");
 
   const [
+    userPrefs,
     todaySessions,
     missedCount,
     completedCount,
@@ -38,6 +39,10 @@ export default async function DashboardPage() {
     skillNodes,
     latestForecasts,
   ] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: { weeklyWeekdayHours: true },
+    }),
     prisma.studySchedule.findMany({
       where: {
         userId: user.id,
@@ -82,7 +87,10 @@ export default async function DashboardPage() {
   const featuredTask = activeTasks[0] ?? null;
 
   // Daily goal progress calculation
-  const targetMinutes = Math.max(30, Math.round(user.weeklyWeekdayHours * 60));
+  const targetMinutes = Math.max(
+    30,
+    Math.round((userPrefs?.weeklyWeekdayHours ?? 1.5) * 60)
+  );
   const completedMinutesToday = todaySessions
     .filter((s) => s.status === "COMPLETED")
     .reduce((acc, s) => acc + s.durationMinutes, 0);
@@ -157,7 +165,7 @@ export default async function DashboardPage() {
                 href="/tasks#scheduler"
                 className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3.5 py-1 text-xs font-semibold text-ink shadow-sm transition hover:bg-white"
               >
-                <span>Kapasitas: {user.weeklyWeekdayHours}j/hari</span>
+                <span>Kapasitas: {userPrefs?.weeklyWeekdayHours ?? 1.5}j/hari</span>
                 <ChevronRight className="h-3.5 w-3.5 text-muted" />
               </Link>
             </div>

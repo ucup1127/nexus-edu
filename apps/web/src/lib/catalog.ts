@@ -50,66 +50,100 @@ export interface CatalogQueryParams {
   limit?: number;
 }
 
-let cachedCatalog: CatalogFile | null = null;
+interface IndexedCatalog {
+  file: CatalogFile;
+  searchHay: string[];
+}
 
-function resolveCatalogPath(): string {
+let cachedFull: IndexedCatalog | null = null;
+let cachedIdOnly: IndexedCatalog | null = null;
+
+function resolveDataFile(fileName: string): string {
   const candidates = [
-    path.resolve(process.cwd(), "src", "data", "free-programming-catalog.json"),
-    path.resolve(process.cwd(), "apps", "web", "src", "data", "free-programming-catalog.json"),
+    path.resolve(process.cwd(), "src", "data", fileName),
+    path.resolve(process.cwd(), "apps", "web", "src", "data", fileName),
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
   }
-  throw new Error("Katalog free-programming-books tidak ditemukan. Jalankan npm run catalog:build.");
+  throw new Error(
+    `File katalog ${fileName} tidak ditemukan. Jalankan npm run catalog:build.`
+  );
 }
 
-export function loadCatalog(): CatalogFile {
-  if (cachedCatalog) return cachedCatalog;
-  const raw = fs.readFileSync(resolveCatalogPath(), "utf8");
-  cachedCatalog = JSON.parse(raw) as CatalogFile;
-  return cachedCatalog;
+function buildIndex(file: CatalogFile): IndexedCatalog {
+  const searchHay = file.items.map((item) =>
+    `${item.title} ${item.category} ${item.subcategory ?? ""} ${item.meta ?? ""}`.toLowerCase()
+  );
+  return { file, searchHay };
+}
+
+function loadCatalogForLanguage(language: string): IndexedCatalog {
+  if (language === "id") {
+    if (cachedIdOnly) return cachedIdOnly;
+    try {
+      const raw = fs.readFileSync(
+        resolveDataFile("free-programming-catalog-id.json"),
+        "utf8"
+      );
+      cachedIdOnly = buildIndex(JSON.parse(raw) as CatalogFile);
+      return cachedIdOnly;
+    } catch {
+      // Fallback to full catalog if fast slice isn't present
+    }
+  }
+
+  if (cachedFull) return cachedFull;
+  const raw = fs.readFileSync(
+    resolveDataFile("free-programming-catalog.json"),
+    "utf8"
+  );
+  cachedFull = buildIndex(JSON.parse(raw) as CatalogFile);
+  return cachedFull;
 }
 
 export function queryCatalog(params: CatalogQueryParams) {
-  const catalog = loadCatalog();
   const q = (params.q ?? "").trim().toLowerCase();
   const kind = (params.kind ?? "ALL").trim();
-  const language = (params.language ?? "ALL").trim();
+  const language = (params.language ?? "id").trim();
   const category = (params.category ?? "ALL").trim();
   const limit = Math.min(Math.max(params.limit ?? 24, 1), 60);
   const requestedPage = Math.max(params.page ?? 1, 1);
 
+  const { file: catalog, searchHay } = loadCatalogForLanguage(language);
   const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
 
-  // Compute kind counts for the active language + search query (before kind/category filter)
-  const langAndQueryMatches = catalog.items.filter((item) => {
-    if (language !== "ALL" && item.language !== language) return false;
-    if (tokens.length > 0) {
-      const hay = `${item.title} ${item.category} ${item.subcategory ?? ""} ${item.meta ?? ""}`.toLowerCase();
-      for (const token of tokens) {
-        if (!hay.includes(token)) return false;
-      }
-    }
-    return true;
-  });
-
+  const langAndQueryMatches: CatalogItem[] = [];
   const activeKindCounts: Record<CatalogKind, number> = {
     book: 0,
     course: 0,
     cast: 0,
     more: 0,
   };
-  for (const item of langAndQueryMatches) {
+
+  for (let i = 0; i < catalog.items.length; i++) {
+    const item = catalog.items[i];
+    if (language !== "ALL" && item.language !== language) continue;
+    if (tokens.length > 0) {
+      const hay = searchHay[i];
+      let matched = true;
+      for (let t = 0; t < tokens.length; t++) {
+        if (!hay.includes(tokens[t])) {
+          matched = false;
+          break;
+        }
+      }
+      if (!matched) continue;
+    }
+    langAndQueryMatches.push(item);
     activeKindCounts[item.kind] += 1;
   }
 
-  // Filter by kind and language first so category facets reflect active kind+language
-  const baseMatches = langAndQueryMatches.filter((item) => {
-    if (kind !== "ALL" && item.kind !== kind) return false;
-    return true;
-  });
+  const baseMatches =
+    kind === "ALL"
+      ? langAndQueryMatches
+      : langAndQueryMatches.filter((item) => item.kind === kind);
 
-  // Compute dynamic category facets
   const catMap = new Map<string, number>();
   for (const item of baseMatches) {
     catMap.set(item.category, (catMap.get(item.category) ?? 0) + 1);
@@ -118,7 +152,6 @@ export function queryCatalog(params: CatalogQueryParams) {
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
-  // Apply category filter
   const filtered =
     category !== "ALL"
       ? baseMatches.filter((item) => item.category === category)

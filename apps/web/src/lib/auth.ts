@@ -55,6 +55,18 @@ export const authOptions: NextAuthOptions = {
       if (user?.email) {
         token.email = user.email.trim().toLowerCase();
       }
+      // Cache userId in JWT once so subsequent requests avoid DB roundtrips
+      if (!token.userId && typeof token.email === "string" && isAllowedOwnerEmail(token.email)) {
+        const dbUser = await prisma.user.findUnique({
+          where: { email: token.email.trim().toLowerCase() },
+          select: { id: true, name: true, image: true },
+        });
+        if (dbUser) {
+          token.userId = dbUser.id;
+          if (dbUser.name) token.name = dbUser.name;
+          if (dbUser.image) token.picture = dbUser.image;
+        }
+      }
       return token;
     },
     async session({ session, token }) {
@@ -63,16 +75,13 @@ export const authOptions: NextAuthOptions = {
         return { ...session, user: undefined };
       }
 
-      const dbUser = await prisma.user.findUnique({
-        where: { email },
-        select: { id: true, email: true, name: true, image: true, role: true },
-      });
-
-      if (dbUser && session.user) {
-        session.user.id = dbUser.id;
-        session.user.email = dbUser.email;
-        session.user.name = dbUser.name;
-        session.user.image = dbUser.image;
+      if (session.user) {
+        if (typeof token.userId === "string") {
+          session.user.id = token.userId;
+        }
+        if (email) session.user.email = email;
+        if (typeof token.name === "string") session.user.name = token.name;
+        if (typeof token.picture === "string") session.user.image = token.picture;
       }
       return session;
     },
@@ -90,8 +99,34 @@ export async function getOwnerUser() {
   });
 }
 
+export async function getOwnerIdentityFast(): Promise<{
+  id: string;
+  email: string;
+  name: string | null;
+} | null> {
+  const session = await getServerSession(authOptions);
+  const email = session?.user?.email?.trim().toLowerCase();
+  if (!isAllowedOwnerEmail(email) || !email) {
+    return null;
+  }
+
+  if (session?.user?.id) {
+    return {
+      id: session.user.id,
+      email,
+      name: session.user.name ?? null,
+    };
+  }
+
+  const dbUser = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, email: true, name: true },
+  });
+  return dbUser;
+}
+
 export async function requireOwnerApi() {
-  const user = await getOwnerUser();
+  const user = await getOwnerIdentityFast();
   if (!user) {
     return {
       user: null,

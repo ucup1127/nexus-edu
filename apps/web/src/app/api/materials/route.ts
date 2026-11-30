@@ -11,6 +11,20 @@ export async function GET() {
 
   const materials = await prisma.material.findMany({
     where: { userId: user.id },
+    select: {
+      id: true,
+      title: true,
+      translatedTitle: true,
+      domain: true,
+      sourceType: true,
+      status: true,
+      minioObjectKey: true,
+      sourceUrl: true,
+      indonesianSummary: true,
+      chunkCount: true,
+      structuredNotes: true,
+      createdAt: true,
+    },
     orderBy: { createdAt: "desc" },
   });
 

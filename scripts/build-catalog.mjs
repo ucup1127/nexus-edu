@@ -16,6 +16,14 @@ const OUTPUT_PATH = path.resolve(
   "data",
   "free-programming-catalog.json"
 );
+const OUTPUT_ID_PATH = path.resolve(
+  ELEARNING_ROOT,
+  "apps",
+  "web",
+  "src",
+  "data",
+  "free-programming-catalog-id.json"
+);
 
 const SOURCE_FOLDERS = [
   { folder: "books", kind: "book" },
@@ -428,9 +436,29 @@ function buildCatalog() {
   fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
   fs.writeFileSync(OUTPUT_PATH, JSON.stringify(output));
 
+  // Also emit a compact Indonesian-only catalog for ultra-fast default loads
+  const idItems = allItems.filter((item) => item.language === "id");
+  const idKindCounts = { book: 0, course: 0, cast: 0, more: 0 };
+  for (const item of idItems) {
+    idKindCounts[item.kind] = (idKindCounts[item.kind] || 0) + 1;
+  }
+  const idOutput = {
+    generatedAt: output.generatedAt,
+    sourceRepo: output.sourceRepo,
+    stats: {
+      total: idItems.length,
+      kinds: idKindCounts,
+      languageCount: languages.length,
+    },
+    languages,
+    items: idItems,
+  };
+  fs.writeFileSync(OUTPUT_ID_PATH, JSON.stringify(idOutput));
+
   const sizeMb = (fs.statSync(OUTPUT_PATH).size / (1024 * 1024)).toFixed(2);
+  const idSizeKb = (fs.statSync(OUTPUT_ID_PATH).size / 1024).toFixed(1);
   console.log(
-    `Built catalog: ${allItems.length} items across ${languages.length} languages (${sizeMb} MB) -> ${OUTPUT_PATH}`
+    `Built catalog: ${allItems.length} items across ${languages.length} languages (${sizeMb} MB) + ID fast slice (${idSizeKb} KB)`
   );
   console.log("Kinds:", kindCounts);
 }

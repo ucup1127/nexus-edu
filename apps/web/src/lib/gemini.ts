@@ -118,20 +118,24 @@ async function callInteractionsApi(
   return (await res.json()) as InteractionResponse;
 }
 
+export type ThinkingLevel = "low" | "medium" | "high";
+
 export async function geminiStructured<T>({
   prompt,
   systemInstruction,
   schema,
   model,
   inlinePdfBase64,
+  thinkingLevel = "low",
 }: {
   prompt: string;
   systemInstruction?: string;
   schema: Record<string, unknown>;
   model?: string;
   inlinePdfBase64?: string;
+  thinkingLevel?: ThinkingLevel;
 }): Promise<T> {
-  const chosenModel = model ?? getPrimaryModel();
+  const chosenModel = model ?? getCodingModel();
 
   const input: unknown = inlinePdfBase64
     ? [
@@ -148,6 +152,9 @@ export async function geminiStructured<T>({
     model: chosenModel,
     input,
     ...(systemInstruction ? { system_instruction: systemInstruction } : {}),
+    generation_config: {
+      thinking_level: thinkingLevel,
+    },
     response_format: {
       type: "text",
       mime_type: "application/json",
@@ -167,16 +174,21 @@ export async function geminiWebSearch({
   prompt,
   systemInstruction,
   model,
+  thinkingLevel = "low",
 }: {
   prompt: string;
   systemInstruction?: string;
   model?: string;
+  thinkingLevel?: ThinkingLevel;
 }): Promise<{ text: string; citations: WebCitation[] }> {
   const chosenModel = model ?? getPrimaryModel();
   const data = await callInteractionsApi({
     model: chosenModel,
     input: prompt,
     ...(systemInstruction ? { system_instruction: systemInstruction } : {}),
+    generation_config: {
+      thinking_level: thinkingLevel,
+    },
     tools: [{ type: "google_search" }],
   });
 

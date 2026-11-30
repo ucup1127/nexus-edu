@@ -70,7 +70,7 @@ function chunkText(text: string, chunkSize = 1400, overlap = 180): string[] {
     if (end >= cleaned.length) break;
     start = Math.max(0, end - overlap);
   }
-  return chunks.slice(0, 40);
+  return chunks.slice(0, 16);
 }
 
 async function storeMaterialChunks(materialId: string, fullText: string) {
@@ -86,34 +86,35 @@ async function storeMaterialChunks(materialId: string, fullText: string) {
 
   await prisma.materialChunk.deleteMany({ where: { materialId } });
 
+  const valuesSql: string[] = [];
+  const params: unknown[] = [];
+
   for (let idx = 0; idx < chunks.length; idx++) {
     const id = `chk_${crypto.randomBytes(10).toString("hex")}`;
     const content = chunks[idx];
     const tokenCount = Math.max(1, Math.floor(content.length / 4));
     const vec = embeddings[idx];
+    const base = params.length;
+
     if (vec && vec.length === 768) {
-      const vecLiteral = `[${vec.join(",")}]`;
-      await prisma.$executeRawUnsafe(
-        `INSERT INTO "MaterialChunk" (id, "materialId", "chunkIndex", content, "tokenCount", embedding, "createdAt")
-         VALUES ($1, $2, $3, $4, $5, $6::vector, NOW())`,
-        id,
-        materialId,
-        idx,
-        content,
-        tokenCount,
-        vecLiteral
+      valuesSql.push(
+        `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}::vector, NOW())`
       );
+      params.push(id, materialId, idx, content, tokenCount, `[${vec.join(",")}]`);
     } else {
-      await prisma.materialChunk.create({
-        data: {
-          id,
-          materialId,
-          chunkIndex: idx,
-          content,
-          tokenCount,
-        },
-      });
+      valuesSql.push(
+        `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, NULL, NOW())`
+      );
+      params.push(id, materialId, idx, content, tokenCount);
     }
+  }
+
+  if (valuesSql.length > 0) {
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "MaterialChunk" (id, "materialId", "chunkIndex", content, "tokenCount", embedding, "createdAt")
+       VALUES ${valuesSql.join(", ")}`,
+      ...params
+    );
   }
 
   return chunks.length;
@@ -699,7 +700,8 @@ Aturan Wajib:
     prompt,
     systemInstruction,
     schema: COURSE_SCHEMA,
-    model: getPrimaryModel(),
+    model: getCodingModel(),
+    thinkingLevel: "low",
   });
 
   const syllabusId = `syl_${crypto.randomBytes(10).toString("hex")}`;

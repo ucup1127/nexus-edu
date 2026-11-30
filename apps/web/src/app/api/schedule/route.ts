@@ -12,31 +12,47 @@ export async function GET() {
   const { user, errorResponse } = await requireOwnerApi();
   if (errorResponse || !user) return errorResponse!;
 
-  const sessions = await prisma.studySchedule.findMany({
-    where: { userId: user.id },
-    include: {
-      task: {
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          difficulty: true,
-          sm2IntervalDays: true,
-          sm2EaseFactor: true,
+  const [prefs, sessions] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: {
+        weeklyWeekdayHours: true,
+        weeklyWeekendHours: true,
+        domainWeights: true,
+        timezone: true,
+        n8nWebhookUrl: true,
+      },
+    }),
+    prisma.studySchedule.findMany({
+      where: { userId: user.id },
+      include: {
+        task: {
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            difficulty: true,
+            sm2IntervalDays: true,
+            sm2EaseFactor: true,
+          },
         },
       },
-    },
-    orderBy: [{ scheduledDate: "asc" }, { startTimeLabel: "asc" }],
-    take: 60,
-  });
+      orderBy: [{ scheduledDate: "asc" }, { startTimeLabel: "asc" }],
+      take: 60,
+    }),
+  ]);
 
   return NextResponse.json({
     preferences: {
-      weeklyWeekdayHours: user.weeklyWeekdayHours,
-      weeklyWeekendHours: user.weeklyWeekendHours,
-      domainWeights: user.domainWeights,
-      timezone: user.timezone,
-      n8nWebhookUrl: user.n8nWebhookUrl,
+      weeklyWeekdayHours: prefs?.weeklyWeekdayHours ?? 1.5,
+      weeklyWeekendHours: prefs?.weeklyWeekendHours ?? 4.0,
+      domainWeights: prefs?.domainWeights ?? {
+        SOFTWARE_AI: 50,
+        FOREIGN_LANG: 30,
+        CREATIVE_DIR: 20,
+      },
+      timezone: prefs?.timezone ?? "Asia/Jakarta",
+      n8nWebhookUrl: prefs?.n8nWebhookUrl ?? null,
     },
     sessions,
   });
