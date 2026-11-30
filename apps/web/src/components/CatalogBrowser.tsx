@@ -55,6 +55,10 @@ type CatalogResponse = {
   page: number;
   limit: number;
   totalPages: number;
+  activeStats: {
+    total: number;
+    kinds: Record<CatalogKind, number>;
+  };
   stats: {
     total: number;
     kinds: Record<CatalogKind, number>;
@@ -105,7 +109,7 @@ export function CatalogBrowser({
   const [queryInput, setQueryInput] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [kind, setKind] = useState<"ALL" | CatalogKind>("ALL");
-  const [language, setLanguage] = useState("ALL");
+  const [language, setLanguage] = useState("id");
   const [category, setCategory] = useState("ALL");
   const [page, setPage] = useState(1);
 
@@ -219,14 +223,17 @@ export function CatalogBrowser({
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
             <Library className="h-3.5 w-3.5" />
-            <span>Katalog Free Programming Books • Semua Bahasa &amp; Resource</span>
+            <span>Katalog Free Programming Books • Default Bahasa Indonesia</span>
           </span>
           <h2 className="mt-2.5 font-display text-xl font-extrabold text-ink sm:text-2xl">
-            Jelajahi {data ? data.stats.total.toLocaleString("id-ID") : "10.650+"} E-Book, Kursus &amp; Referensi Gratis
+            Jelajahi {data ? data.activeStats.total.toLocaleString("id-ID") : "336"} E-Book, Kursus &amp; Referensi{" "}
+            {language === "ALL"
+              ? "Semua Bahasa"
+              : `Bahasa ${languageLabelMap.get(language) ?? language}`}
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Cari materi dari {data?.stats.languageCount ?? 53} bahasa lalu klik{" "}
-            <strong className="text-ink">Ingest &amp; Ringkas AI</strong> untuk menerjemahkan dan menyimpannya ke perpustakaan pgvector kamu.
+            Menampilkan materi berbahasa <strong className="text-ink">{language === "ALL" ? "semua bahasa" : (languageLabelMap.get(language) ?? language)}</strong> secara default. Klik{" "}
+            <strong className="text-ink">Ingest &amp; Ringkas AI</strong> untuk memproses dan menyimpannya ke perpustakaan pgvector kamu.
           </p>
         </div>
 
@@ -271,8 +278,8 @@ export function CatalogBrowser({
           const active = kind === tab.key;
           const count =
             tab.key === "ALL"
-              ? data?.stats.total
-              : data?.stats.kinds[tab.key];
+              ? data?.activeStats.total
+              : data?.activeStats.kinds[tab.key];
 
           return (
             <button
@@ -376,20 +383,20 @@ export function CatalogBrowser({
             {tag}
           </button>
         ))}
-        {(appliedQuery || kind !== "ALL" || language !== "ALL" || category !== "ALL") && (
+        {(appliedQuery || kind !== "ALL" || language !== "id" || category !== "ALL") && (
           <button
             type="button"
             onClick={() => {
               setQueryInput("");
               setAppliedQuery("");
               setKind("ALL");
-              setLanguage("ALL");
+              setLanguage("id");
               setCategory("ALL");
               setPage(1);
             }}
             className="text-xs font-semibold text-brand hover:underline"
           >
-            Reset Filter
+            Reset ke Bahasa Indonesia
           </button>
         )}
       </div>

@@ -81,9 +81,8 @@ export function queryCatalog(params: CatalogQueryParams) {
 
   const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
 
-  // Filter by kind and language first so category facets reflect active kind+language
-  const baseMatches = catalog.items.filter((item) => {
-    if (kind !== "ALL" && item.kind !== kind) return false;
+  // Compute kind counts for the active language + search query (before kind/category filter)
+  const langAndQueryMatches = catalog.items.filter((item) => {
     if (language !== "ALL" && item.language !== language) return false;
     if (tokens.length > 0) {
       const hay = `${item.title} ${item.category} ${item.subcategory ?? ""} ${item.meta ?? ""}`.toLowerCase();
@@ -91,6 +90,22 @@ export function queryCatalog(params: CatalogQueryParams) {
         if (!hay.includes(token)) return false;
       }
     }
+    return true;
+  });
+
+  const activeKindCounts: Record<CatalogKind, number> = {
+    book: 0,
+    course: 0,
+    cast: 0,
+    more: 0,
+  };
+  for (const item of langAndQueryMatches) {
+    activeKindCounts[item.kind] += 1;
+  }
+
+  // Filter by kind and language first so category facets reflect active kind+language
+  const baseMatches = langAndQueryMatches.filter((item) => {
+    if (kind !== "ALL" && item.kind !== kind) return false;
     return true;
   });
 
@@ -121,6 +136,10 @@ export function queryCatalog(params: CatalogQueryParams) {
     page,
     limit,
     totalPages,
+    activeStats: {
+      total: langAndQueryMatches.length,
+      kinds: activeKindCounts,
+    },
     stats: catalog.stats,
     languages: catalog.languages,
     categories: categories.slice(0, 120),

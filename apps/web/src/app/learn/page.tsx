@@ -150,7 +150,7 @@ export default function LearnPage() {
             }`}
           >
             <Library className="h-3.5 w-3.5" />
-            <span>Katalog E-Book &amp; Kursus (10.650+)</span>
+            <span>Katalog E-Book &amp; Kursus (Indonesia)</span>
           </button>
         </div>
 

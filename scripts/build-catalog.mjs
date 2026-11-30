@@ -101,6 +101,11 @@ function cleanText(raw) {
   }
   // Strip inline HTML tags such as <a id="..."> or <br>
   out = out.replace(/<[^>]+>/g, " ");
+  // Clean markdown emoji shortcodes & italic/code wrappers in metadata
+  out = out.replace(/:construction:/g, "🚧");
+  out = out.replace(/:card_file_box:/g, "📦");
+  out = out.replace(/`edt\.?:`/gi, "Editor:");
+  out = out.replace(/\*\(([^)]+)\)\*/g, "($1)");
   // Clean markdown escapes like \|
   out = out.replace(/\\([|\\*_[\]()])/g, "$1");
   return out.replace(/\s+/g, " ").trim();
@@ -377,6 +382,14 @@ function buildCatalog() {
       }
     }
   }
+
+  // Put Indonesian first, English second, then other languages
+  allItems.sort((a, b) => {
+    const prio = (lang) => (lang === "id" ? 0 : lang === "en" ? 1 : 2);
+    const diff = prio(a.language) - prio(b.language);
+    if (diff !== 0) return diff;
+    return 0;
+  });
 
   const kindCounts = { book: 0, course: 0, cast: 0, more: 0 };
   const langCounts = {};
