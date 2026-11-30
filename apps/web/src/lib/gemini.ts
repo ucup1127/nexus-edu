@@ -11,15 +11,36 @@ function getGeminiApiKey(): string {
 }
 
 export function getPrimaryModel(): string {
-  return (process.env.GEMINI_PRIMARY_MODEL ?? "gemini-4-hydrogen").trim();
+  return (process.env.GEMINI_PRIMARY_MODEL ?? "gemini-3.8-flash").trim();
 }
 
 export function getCodingModel(): string {
-  return (process.env.GEMINI_CODING_MODEL ?? "gemini-4-carbon").trim();
+  return (process.env.GEMINI_CODING_MODEL ?? "gemini-3.8-flash").trim();
 }
 
 export function getEmbeddingModel(): string {
   return (process.env.GEMINI_EMBEDDING_MODEL ?? "gemini-embedding-001").trim();
+}
+
+const FALLBACK_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-4-argon",
+  "gemini-2.5-flash",
+];
+
+function buildModelCandidates(preferred: string): string[] {
+  const seen = new Set<string>();
+  const list: string[] = [];
+  for (const m of [preferred, ...FALLBACK_MODELS]) {
+    const clean = m.trim();
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      list.push(clean);
+    }
+  }
+  return list;
 }
 
 export interface WebCitation {
@@ -93,9 +114,17 @@ function stripJsonFence(raw: string): string {
   return trimmed;
 }
 
-async function callInteractionsApi(
+class GeminiHttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function callInteractionsSingle(
   payload: Record<string, unknown>,
-  timeoutMs = 110_000
+  timeoutMs = 90_000
 ): Promise<InteractionResponse> {
   const apiKey = getGeminiApiKey();
   const res = await fetch(`${GEMINI_API_BASE}/interactions`, {
@@ -112,10 +141,51 @@ async function callInteractionsApi(
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 400)}`);
+    throw new GeminiHttpError(
+      res.status,
+      `Gemini API error (${res.status}): ${errText.slice(0, 350)}`
+    );
   }
 
   return (await res.json()) as InteractionResponse;
+}
+
+async function callInteractionsWithFallback(
+  preferredModel: string,
+  basePayload: Record<string, unknown>,
+  timeoutMs = 90_000
+): Promise<InteractionResponse> {
+  const candidates = buildModelCandidates(preferredModel);
+  let lastError: unknown = null;
+
+  for (const modelName of candidates) {
+    try {
+      const payloadToSend = { ...basePayload, model: modelName };
+      if (modelName.startsWith("gemini-2.") && "generation_config" in payloadToSend) {
+        delete payloadToSend.generation_config;
+      }
+      return await callInteractionsSingle(payloadToSend, timeoutMs);
+    } catch (err) {
+      lastError = err;
+      const isRetryableQuotaOrModel =
+        err instanceof GeminiHttpError &&
+        (err.status === 429 || err.status === 404 || err.status === 503);
+      if (!isRetryableQuotaOrModel) {
+        throw err;
+      }
+      // Continue to next lighter/available model
+    }
+  }
+
+  if (lastError instanceof GeminiHttpError && lastError.status === 429) {
+    throw new Error(
+      "Kuota Gemini API sedang habis (429 Too Many Requests) di semua model cadangan. Periksa limit/billing di Google AI Studio (https://ai.dev/rate-limit) atau tunggu beberapa saat lalu coba lagi."
+    );
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Gagal memanggil Gemini API.");
 }
 
 export type ThinkingLevel = "low" | "medium" | "high";
@@ -148,8 +218,7 @@ export async function geminiStructured<T>({
       ]
     : prompt;
 
-  const data = await callInteractionsApi({
-    model: chosenModel,
+  const data = await callInteractionsWithFallback(chosenModel, {
     input,
     ...(systemInstruction ? { system_instruction: systemInstruction } : {}),
     generation_config: {
@@ -182,8 +251,7 @@ export async function geminiWebSearch({
   thinkingLevel?: ThinkingLevel;
 }): Promise<{ text: string; citations: WebCitation[] }> {
   const chosenModel = model ?? getPrimaryModel();
-  const data = await callInteractionsApi({
-    model: chosenModel,
+  const data = await callInteractionsWithFallback(chosenModel, {
     input: prompt,
     ...(systemInstruction ? { system_instruction: systemInstruction } : {}),
     generation_config: {
