@@ -8,10 +8,10 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { getOwnerUser } from "@/lib/auth";
+import { getOwnerIdentityFast } from "@/lib/auth";
 
 export default async function HomePage() {
-  const owner = await getOwnerUser();
+  const owner = await getOwnerIdentityFast();
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -27,7 +27,7 @@ export default async function HomePage() {
                 NEXUS-EDU
               </span>
               <p className="text-[11px] font-medium text-muted">
-                Mentor AI Pribadi • Kompas Karir
+                Cari Ilmu • Buat Tools • Bangun Bukti Karya
               </p>
             </div>
           </div>
@@ -37,43 +37,42 @@ export default async function HomePage() {
               href="/portfolio"
               className="btn-secondary px-4 py-2 text-xs sm:text-sm"
             >
-              Portofolio Publik
+              Portofolio
             </Link>
             <Link
-              href={owner ? "/dashboard" : "/login"}
+              href={owner ? "/learn" : "/login"}
               className="btn-primary px-4 py-2 text-xs sm:text-sm"
             >
-              {owner ? "Buka Dasbor" : "Masuk Pemilik"}
+              {owner ? "Mulai Belajar" : "Masuk"}
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-        {/* Hero Card */}
-        <section className="overflow-hidden rounded-3xl border border-brand-tint bg-gradient-to-br from-[#EAF3FF] via-[#F2F8FF] to-[#D6E9FF] p-7 shadow-card sm:p-12">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-14">
+        <section className="overflow-hidden rounded-3xl border border-brand-tint bg-gradient-to-br from-[#EAF3FF] via-[#F2F8FF] to-[#D6E9FF] p-6 shadow-card sm:p-12">
           <div className="grid items-center gap-8 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-brand shadow-sm">
                 <ShieldCheck className="h-4 w-4" />
-                <span>Arsitektur Hybrid Cloud + Home Server Pribadi</span>
+                <span>Belajar Praktis untuk Kerja &amp; Usaha</span>
               </div>
 
               <h1 className="mt-5 font-display text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-5xl">
-                Belajar Terarah, Proyek Nyata, dan{" "}
-                <span className="text-brand">Kompas Karir AI.</span>
+                Cari Topik, Pahami Materi, dan{" "}
+                <span className="text-brand">Bangun Tools Nyata.</span>
               </h1>
 
               <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
-                NEXUS-EDU mengubah buku teknis, jurnal riset internasional, dan tren GitHub/arXiv menjadi rangkuman Bahasa Indonesia yang natural, tantangan proyek berbasis portofolio, audit kode otomatis, dan jadwal belajar adaptif SM-2.
+                Ketik bidang yang ingin kamu kuasai — mulai dari Cyber Security, AI, hingga Otomasi. Web akan mencarikan materinya dari internet, menyusun tutorial per sesi, memberi kuis pilihan ganda, dan mengaudit proyek GitHub kamu hingga layak masuk portofolio.
               </p>
 
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
-                  href={owner ? "/dashboard" : "/login"}
+                  href={owner ? "/learn" : "/login"}
                   className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-sm"
                 >
-                  <span>{owner ? "Lanjutkan Belajar" : "Mulai Sekarang"}</span>
+                  <span>{owner ? "Mulai Cari Topik" : "Masuk & Mulai Belajar"}</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
@@ -81,7 +80,7 @@ export default async function HomePage() {
                   className="btn-secondary inline-flex items-center gap-2 px-6 py-3 text-sm"
                 >
                   <Award className="h-4 w-4 text-brand" />
-                  <span>Lihat Karya Terverifikasi</span>
+                  <span>Lihat Portofolio Karya</span>
                 </Link>
               </div>
             </div>
@@ -91,24 +90,23 @@ export default async function HomePage() {
                 <img
                   src="/images/mascot-hero.jpg"
                   alt="Maskot Belajar NEXUS-EDU"
-                  className="h-56 w-full rounded-2xl object-cover sm:h-64"
+                  className="h-52 w-full rounded-2xl object-cover sm:h-64"
                 />
               </div>
             </div>
           </div>
         </section>
 
-        {/* Feature Cards */}
         <section className="mt-10 grid gap-5 md:grid-cols-3">
           <div className="clean-card p-6">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pastel-purpleBg text-pastel-purpleText">
               <BookOpen className="h-6 w-6" />
             </div>
             <h2 className="mt-4 font-display text-lg font-bold text-ink">
-              Penerjemah &amp; Sintesis Indonesia
+              1. Cari Topik &amp; Tutorial Sesi
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Simpan PDF dan e-book di MinIO pribadi, ekstrak teks, buat embedding vektor pgvector, lalu baca intisari &amp; model mental dalam Bahasa Indonesia.
+              Tidak perlu repot upload PDF. Cukup cari topik apa saja, AI meriset sumber internet terkini lalu menyusun tutorial terstruktur lengkap dengan kuis pilihan ganda tiap akhir sesi.
             </p>
           </div>
 
@@ -117,10 +115,10 @@ export default async function HomePage() {
               <Cpu className="h-6 w-6" />
             </div>
             <h2 className="mt-4 font-display text-lg font-bold text-ink">
-              Audit GitHub &amp; Jadwal SM-2
+              2. Buat Tools &amp; Cek GitHub
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Kirim tautan repo GitHub untuk diaudit mentor AI. Nilai ≥ 80 otomatis terbit ke portofolio publik; materi kurang otomatis dijadwalkan ulang.
+              Setiap kursus ditutup dengan proyek pembuatan tools/produk nyata. Push ke GitHub, tempel link repo, dan mentor AI memeriksa kode serta menerbitkan karya yang lulus ke Portofolio.
             </p>
           </div>
 
@@ -129,10 +127,10 @@ export default async function HomePage() {
               <Radar className="h-6 w-6" />
             </div>
             <h2 className="mt-4 font-display text-lg font-bold text-ink">
-              Radar Keahlian 1–5 Tahun
+              3. Radar Pekerjaan 1–5 Tahun
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Pantau riset arXiv dan repositori GitHub populer setiap minggu untuk memetakan skill berdaya ungkit tinggi, terkomoditisasi, dan keunggulan manusia.
+              Pantau perkembangan dunia, profesi yang paling dicari, serta keahlian 1–5 tahun ke depan dari riset internet langsung agar belajarmu selalu relevan untuk kerja maupun usaha.
             </p>
           </div>
         </section>

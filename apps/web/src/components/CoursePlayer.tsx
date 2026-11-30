@@ -209,16 +209,16 @@ export function CoursePlayer({
 
   if (!activeCourse) {
     return (
-      <div className="clean-card py-16 text-center text-muted">
+      <div className="clean-card px-4 py-14 text-center text-muted">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand">
           <GraduationCap className="h-7 w-7" />
         </div>
         <p className="mt-4 font-display text-lg font-bold text-ink">
-          Belum Ada Kursus Tutorial Bertahap
+          Belum Ada Kursus Aktif
         </p>
         <p className="mx-auto mt-1 max-w-md text-xs text-muted">
-          Isi topik atau pilih materi di formulir di atas lalu klik{" "}
-          <strong className="text-ink">Buat Kursus &amp; Kuis Bertahap</strong> untuk mendapatkan materi lengkap per sesi, soal pilihan ganda tiap akhir sesi, dan proyek akhir.
+          Ketik topik di kotak pencarian di atas (atau pilih salah satu topik cepat) lalu klik{" "}
+          <strong className="text-ink">Carikan Materi &amp; Buat Kursus</strong>.
         </p>
       </div>
     );
@@ -227,6 +227,15 @@ export function CoursePlayer({
   const quizList = currentSession?.quiz ?? [];
   const isQuizSubmitted = Boolean(currentSession?.completed);
   const completedCount = sessions.filter((s) => s.completed).length;
+
+  const webLinks: Array<{ title: string; url: string }> = [];
+  if (activeCourse.description) {
+    const linkLines = activeCourse.description.match(/^- .+?: https?:\/\/\S+/gm) ?? [];
+    for (const ln of linkLines) {
+      const m = ln.match(/^- (.+?):\s*(https?:\/\/\S+)$/);
+      if (m) webLinks.push({ title: m[1].trim(), url: m[2].trim() });
+    }
+  }
 
   async function handleSubmitQuiz() {
     if (!activeCourse || !currentSession || quizList.length === 0) return;
@@ -265,8 +274,56 @@ export function CoursePlayer({
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      {/* Sidebar Kursus & Navigasi Sesi */}
-      <aside className="space-y-4 lg:col-span-4">
+      {/* Navigasi Ringkas Khusus HP (Agar langsung bisa ganti kursus & sesi tanpa scroll panjang) */}
+      <div className="space-y-3 lg:hidden">
+        {syllabi.length > 1 && (
+          <select
+            value={activeCourse.id}
+            onChange={(e) => onSelectSyllabus(e.target.value)}
+            className="clean-input w-full bg-white px-3.5 py-2.5 text-sm font-semibold"
+          >
+            {syllabi.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+        )}
+
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {sessions.map((sess, idx) => {
+            const num = sess.sessionNumber ?? sess.moduleNumber ?? idx + 1;
+            const isCurrent = idx === activeSessionIdx;
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setActiveSessionIdx(idx)}
+                className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
+                  isCurrent
+                    ? "border-brand bg-brand text-white"
+                    : sess.completed
+                    ? "border-emerald-300 bg-pastel-mintBg text-pastel-mintText"
+                    : "border-subtle bg-white text-ink"
+                }`}
+              >
+                {sess.completed ? "✓ " : ""}Sesi {num}
+              </button>
+            );
+          })}
+          {activeCourse.tasks?.[0] && (
+            <Link
+              href={`/tasks?taskId=${activeCourse.tasks[0].id}`}
+              className="shrink-0 rounded-full border border-brand-tint bg-brand-soft px-3.5 py-2 text-xs font-bold text-brand"
+            >
+              Proyek Tools →
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Sidebar Kursus & Navigasi Sesi (Desktop) */}
+      <aside className="hidden space-y-4 lg:col-span-4 lg:block">
         <div className="clean-card p-4">
           <p className="border-b border-subtle pb-3 text-xs font-bold uppercase tracking-wider text-muted">
             Daftar Kursus ({syllabi.length})
@@ -390,7 +447,7 @@ export function CoursePlayer({
       </aside>
 
       {/* Konten Tutorial Sesi + Kuis Pilihan Ganda */}
-      <article className="clean-card p-6 sm:p-8 lg:col-span-8">
+      <article className="clean-card min-w-0 p-4 sm:p-8 lg:col-span-8">
         {currentSession ? (
           <div>
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-subtle pb-5">
@@ -412,10 +469,28 @@ export function CoursePlayer({
                     </span>
                   )}
                 </div>
-                <h2 className="mt-3 font-display text-2xl font-extrabold text-ink">
+                <h2 className="mt-3 font-display text-xl font-extrabold text-ink sm:text-2xl">
                   {currentSession.title}
                 </h2>
                 <p className="mt-1 text-xs text-muted">{activeCourse.title}</p>
+                {webLinks.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-muted">
+                      Referensi:
+                    </span>
+                    {webLinks.slice(0, 4).map((wl, i) => (
+                      <a
+                        key={i}
+                        href={wl.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-full border border-subtle bg-surfaceSoft px-2.5 py-0.5 text-[11px] font-medium text-brand hover:border-brand/40"
+                      >
+                        {wl.title.length > 26 ? `${wl.title.slice(0, 26)}…` : wl.title} ↗
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 

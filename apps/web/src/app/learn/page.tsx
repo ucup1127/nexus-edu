@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { LearnClient, type LearnMaterial } from "@/components/LearnClient";
+import { LearnClient } from "@/components/LearnClient";
 import type { CourseSyllabus } from "@/components/CoursePlayer";
 import { getOwnerIdentityFast } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -11,24 +11,7 @@ export default async function LearnPage() {
   const user = await getOwnerIdentityFast();
   if (!user) redirect("/login");
 
-  const [materials, syllabi] = await Promise.all([
-    prisma.material.findMany({
-      where: { userId: user.id },
-      select: {
-        id: true,
-        title: true,
-        translatedTitle: true,
-        domain: true,
-        sourceType: true,
-        status: true,
-        minioObjectKey: true,
-        sourceUrl: true,
-        indonesianSummary: true,
-        chunkCount: true,
-        structuredNotes: true,
-      },
-      orderBy: { createdAt: "desc" },
-    }),
+  const [syllabi, verifiedCount] = await Promise.all([
     prisma.syllabus.findMany({
       where: { userId: user.id },
       include: {
@@ -46,15 +29,22 @@ export default async function LearnPage() {
       },
       orderBy: { createdAt: "desc" },
     }),
+    prisma.portfolioProject.count({
+      where: { userId: user.id, isPublished: true },
+    }),
   ]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-muted">Memuat halaman belajar...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-6 text-sm text-muted">Memuat ruang belajar...</div>
+      }
+    >
       <LearnClient
-        initialMaterials={materials as unknown as LearnMaterial[]}
         initialSyllabi={syllabi as unknown as CourseSyllabus[]}
         ownerEmail={user.email}
         ownerName={user.name}
+        verifiedCount={verifiedCount}
       />
     </Suspense>
   );

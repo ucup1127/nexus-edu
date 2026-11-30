@@ -22,11 +22,9 @@ import {
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Beranda", icon: Home },
-  { href: "/learn", label: "Perpustakaan", icon: BookOpen },
-  { href: "/ingest", label: "Unggah Materi", icon: Upload },
-  { href: "/tasks", label: "Proyek & Tugas", icon: FolderGit2 },
-  { href: "/radar", label: "Radar Karir", icon: Radar },
+  { href: "/learn", label: "Cari & Belajar", icon: BookOpen },
+  { href: "/tasks", label: "Proyek & GitHub", icon: FolderGit2 },
+  { href: "/radar", label: "Tren Dunia", icon: Radar },
   { href: "/portfolio", label: "Portofolio", icon: Compass },
 ];
 
@@ -51,10 +49,10 @@ export function AppShell({
   function handleQuickSearch(e: React.FormEvent) {
     e.preventDefault();
     if (!searchQuery.trim()) {
-      router.push("/ingest");
+      router.push("/learn");
       return;
     }
-    router.push(`/ingest?q=${encodeURIComponent(searchQuery.trim())}`);
+    router.push(`/learn?topic=${encodeURIComponent(searchQuery.trim())}`);
   }
 
   const displayName = ownerName || ownerEmail?.split("@")[0] || "Pemilik";
@@ -67,7 +65,7 @@ export function AppShell({
         <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-subtle bg-surface px-4 py-6 lg:flex">
           <div>
             {/* Brand Header */}
-            <Link href="/dashboard" className="flex items-center gap-3 px-2">
+            <Link href="/learn" className="flex items-center gap-3 px-2">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-[#4F95FF] text-white shadow-float">
                 <Sparkles className="h-5 w-5" />
               </div>
@@ -123,13 +121,13 @@ export function AppShell({
                 </p>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Unggah PDF atau tempel URL artikel untuk dirangkum otomatis ke Bahasa Indonesia.
+                Ketik topik apa saja — web mencarikan materi, kuis pilihan ganda, dan tantangan tools nyata.
               </p>
               <Link
-                href="/ingest"
+                href="/learn"
                 className="btn-primary mt-3 flex w-full items-center justify-center py-2 text-xs"
               >
-                Unggah Materi Baru
+                Cari Topik Baru
               </Link>
             </div>
 
@@ -170,7 +168,7 @@ export function AppShell({
               <div>
                 <div className="flex items-center justify-between">
                   <Link
-                    href="/dashboard"
+                    href="/learn"
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex items-center gap-2.5"
                   >
@@ -274,8 +272,8 @@ export function AppShell({
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-subtle bg-surface/95 px-1 py-1.5 backdrop-blur-md lg:hidden">
-        {NAV_ITEMS.slice(0, 5).map((item) => {
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-subtle bg-surface/95 px-1 py-1.5 backdrop-blur-md lg:hidden">
+        {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -285,11 +283,11 @@ export function AppShell({
               href={item.href}
               className={cn(
                 "flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium",
-                active ? "text-brand" : "text-muted"
+                active ? "text-brand font-semibold" : "text-muted"
               )}
             >
               <Icon className="h-4 w-4" />
-              <span className="truncate max-w-[64px]">{item.label}</span>
+              <span className="max-w-[76px] truncate">{item.label}</span>
             </Link>
           );
         })}

@@ -48,7 +48,7 @@ function LoginForm() {
       )}
 
       <button
-        onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+        onClick={() => signIn("google", { callbackUrl: "/learn" })}
         className="btn-primary mt-6 flex w-full items-center justify-center gap-2.5 py-3 text-sm"
       >
         <Lock className="h-4 w-4" />

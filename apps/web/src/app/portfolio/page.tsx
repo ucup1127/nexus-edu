@@ -46,10 +46,10 @@ export default async function PublicPortfolioPage() {
               <span>Lolos Audit AI (Skor ≥ 80)</span>
             </span>
             <Link
-              href="/dashboard"
+              href="/learn"
               className="btn-secondary px-4 py-2 text-xs"
             >
-              Dasbor Pemilik
+              Ruang Belajar
             </Link>
           </div>
         </div>

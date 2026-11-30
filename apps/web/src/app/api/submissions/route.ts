@@ -1,8 +1,8 @@
 import { SubmissionType, TaskStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
+import { gradeSubmissionDirect } from "@/lib/ai-services";
 import { requireOwnerApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { workerPost } from "@/lib/worker";
 
 export async function POST(req: NextRequest) {
   const { user, errorResponse } = await requireOwnerApi();
@@ -11,26 +11,37 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const taskId = String(body.taskId ?? "").trim();
-    const submissionType = (body.submissionType as SubmissionType) ?? SubmissionType.GITHUB_REPO;
-    const githubRepoUrl = body.githubRepoUrl ? String(body.githubRepoUrl).trim() : null;
+    const submissionType =
+      (body.submissionType as SubmissionType) ?? SubmissionType.GITHUB_REPO;
+    const githubRepoUrl = body.githubRepoUrl
+      ? String(body.githubRepoUrl).trim()
+      : null;
     const liveDemoUrl = body.liveDemoUrl ? String(body.liveDemoUrl).trim() : null;
-    const contentMarkdown = body.contentMarkdown ? String(body.contentMarkdown) : null;
+    const contentMarkdown = body.contentMarkdown
+      ? String(body.contentMarkdown)
+      : null;
 
     if (!taskId) {
       return NextResponse.json({ error: "taskId is required" }, { status: 400 });
     }
     if (submissionType === SubmissionType.GITHUB_REPO && !githubRepoUrl) {
-      return NextResponse.json({ error: "githubRepoUrl is required for GitHub submissions" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Masukkan URL repositori GitHub publik terlebih dahulu." },
+        { status: 400 }
+      );
     }
     if (submissionType === SubmissionType.RICH_TEXT && !contentMarkdown?.trim()) {
-      return NextResponse.json({ error: "contentMarkdown is required for rich-text submissions" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Isi ringkasan atau dokumentasi karya terlebih dahulu." },
+        { status: 400 }
+      );
     }
 
     const task = await prisma.task.findFirst({
       where: { id: taskId, userId: user.id },
     });
     if (!task) {
-      return NextResponse.json({ error: "Task not found" }, { status: 404 });
+      return NextResponse.json({ error: "Proyek tidak ditemukan" }, { status: 404 });
     }
 
     const submission = await prisma.submission.create({
@@ -50,8 +61,8 @@ export async function POST(req: NextRequest) {
       data: { status: TaskStatus.SUBMITTED },
     });
 
-    const gradingResult = await workerPost("/worker/grade-submission", {
-      submission_id: submission.id,
+    const gradingResult = await gradeSubmissionDirect({
+      submissionId: submission.id,
     });
 
     const updatedSubmission = await prisma.submission.findUnique({

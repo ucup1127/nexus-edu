@@ -638,6 +638,7 @@ export async function generateCourseSyllabusDirect({
   sessionCount?: number;
 }) {
   const safeSessions = Math.min(Math.max(sessionCount || 4, 2), 6);
+  const topicClean = (focusTopic ?? "").trim();
 
   const materials =
     materialIds.length > 0
@@ -651,49 +652,72 @@ export async function generateCourseSyllabusDirect({
             structuredNotes: true,
           },
         })
-      : await prisma.material.findMany({
-          where: { userId, domain, status: "READY" },
-          orderBy: { createdAt: "desc" },
-          take: 3,
-          select: {
-            id: true,
-            title: true,
-            translatedTitle: true,
-            indonesianSummary: true,
-            structuredNotes: true,
-          },
-        });
+      : [];
+
+  let webResearchText = "";
+  let webCitations: WebCitation[] = [];
+  if (topicClean) {
+    try {
+      const research = await geminiWebSearch({
+        prompt: `Carikan materi belajar terbaik, konsep inti terbaru, praktik industri, dan ide tools/proyek nyata untuk mempelajari topik "${topicClean}" pada level ${targetLevel}. Fokus pada penerapan praktis yang berguna untuk pekerjaan maupun membuat produk/usaha.`,
+        model: getPrimaryModel(),
+        thinkingLevel: "low",
+      });
+      webResearchText = research.text.slice(0, 6000);
+      webCitations = research.citations.slice(0, 6);
+    } catch {
+      webResearchText = "";
+      webCitations = [];
+    }
+  }
+
+  const materialContextParts: string[] = [];
+  if (webResearchText) {
+    materialContextParts.push(
+      `### Hasil Riset Web Terkini untuk "${topicClean}"\n${webResearchText}`
+    );
+  }
+  if (materials.length > 0) {
+    materialContextParts.push(
+      materials
+        .map(
+          (m) =>
+            `### ${m.translatedTitle || m.title}\nRingkasan:\n${(m.indonesianSummary ?? "").slice(0, 2200)}`
+        )
+        .join("\n\n")
+    );
+  }
 
   const materialContext =
-    materials.length > 0
-      ? materials
-          .map(
-            (m) =>
-              `### ${m.translatedTitle || m.title}\nRingkasan:\n${(m.indonesianSummary ?? "").slice(0, 2800)}\nCatatan:\n${JSON.stringify(m.structuredNotes ?? {}).slice(0, 1200)}`
-          )
-          .join("\n\n")
-      : "Belum ada materi spesifik; susun tutorial komprehensif berdasarkan praktik terbaik industri terkini.";
+    materialContextParts.length > 0
+      ? materialContextParts.join("\n\n")
+      : "Susun tutorial komprehensif berdasarkan praktik industri dan standar rekayasa perangkat lunak terkini.";
 
   const systemInstruction =
-    "Anda adalah Kurator Pendidikan & Instruktur Tutorial Senior di NEXUS-EDU. " +
-    "Tugas Anda menyusun KURSUS TUTORIAL BERTAHAP yang lengkap berbahasa Indonesia, BUKAN sekadar ringkasan singkat. " +
-    "Setiap sesi harus berisi materi tutorial mendalam seperti modul belajar lengkap (penjelasan konsep, analogi jelas, langkah-langkah praktis, contoh kode/penerapan nyata dalam blok Markdown), diikuti 4 soal kuis pilihan ganda di akhir sesi beserta pembahasan, dan ditutup dengan 1 Proyek Akhir (Capstone) yang menyatukan seluruh sesi.";
+    "Anda adalah Kurator Pendidikan, Praktisi Industri, dan Mentor Proyek di NEXUS-EDU. " +
+    "Tugas Anda menyusun KURSUS TUTORIAL BERTAHAP berbahasa Indonesia yang mudah dipahami (termasuk jika dibaca di HP) sekaligus berbobot untuk karir dan usaha. " +
+    "Setiap sesi harus berisi tutorial lengkap dengan penjelasan konsep, analogi jelas, langkah praktis, dan contoh kode/perintah nyata. " +
+    "Di akhir setiap sesi sertakan kuis pilihan ganda untuk menguji pemahaman. " +
+    "Di akhir kursus, rancang 1 PROYEK PEMBUATAN TOOLS / PRODUK NYATA yang baru, bermanfaat, dan berbobot untuk portofolio kerja atau layanan usaha (hindari proyek klise seperti to-do list atau kalkulator sederhana).";
 
   const prompt = `
-Susun kursus tutorial lengkap dengan tepat ${safeSessions} Sesi Pembelajaran + 1 Proyek Akhir (Capstone):
+Susun kursus tutorial lengkap dengan tepat ${safeSessions} Sesi Pembelajaran + 1 Proyek Pembuatan Tools Nyata di GitHub:
+- Topik yang Dicari User: ${topicClean || domain}
 - Domain: ${domain}
 - Level Target: ${targetLevel}
-- Topik Fokus: ${focusTopic || "Sintesis menyeluruh dari materi referensi"}
 
-Materi Referensi:
+Sumber Materi & Riset Internet:
 ${materialContext}
 
 Aturan Wajib:
-1. Buat tepat ${safeSessions} item pada \`sessions\`, berurutan dari mudah ke lanjut (\`session_number\` 1..${safeSessions}).
+1. Buat tepat ${safeSessions} item pada \`sessions\`, berurutan dari dasar menuju implementasi (\`session_number\` 1..${safeSessions}).
 2. Di setiap sesi:
-   - \`tutorial_markdown\`: Tulis materi tutorial LENGKAP dan detail dalam Bahasa Indonesia (minimal 350–600 kata per sesi, pakai subjudul ## / ###, bullet list, dan contoh kode/studi kasus nyata bila relevan).
-   - \`quiz\`: Buat tepat 4 soal PILIHAN GANDA yang menguji pemahaman isi sesi tersebut. Setiap soal harus memiliki tepat 4 \`options\` (A..D tanpa prefix huruf berlebih), \`correct_index\` (0..3), dan \`explanation\` pembahasan yang jelas.
-3. \`capstone_project\`: Buat 1 Proyek Akhir di akhir kursus yang mengintegrasikan konsep dari Sesi 1 sampai Sesi ${safeSessions}, dengan \`grading_rubric.passing_score = 80\` dan total \`max_points\` = 100.
+   - \`tutorial_markdown\`: Tulis materi tutorial LENGKAP dan mudah diikuti dalam Bahasa Indonesia (minimal 350–550 kata per sesi, gunakan subjudul ## / ###, bullet list ringkas agar nyaman dibaca di HP, dan contoh kode/command nyata).
+   - \`quiz\`: Buat tepat 4 soal PILIHAN GANDA yang menguji pemahaman isi sesi tersebut. Setiap soal harus punya 4 \`options\` (tanpa prefix A/B/C/D), \`correct_index\` (0..3), dan \`explanation\` pembahasan yang jelas.
+3. \`capstone_project\`: Rancang 1 proyek pembuatan **Tools / Aplikasi Utilitas Nyata** yang berguna dan layak dipamerkan di GitHub untuk melamar kerja atau ditawarkan sebagai jasa/produk usaha.
+   - Jelaskan di \`problem_statement\`: tujuan tools, fitur inti yang harus dibangun, dan **saran struktur folder/file** yang jelas.
+   - Jelaskan di \`real_world_context\`: manfaat nyata tools ini di dunia kerja atau peluang usaha.
+   - Pastikan \`grading_rubric.passing_score = 80\` dan total \`max_points\` = 100.
 `;
 
   const generated = await geminiStructured<GeneratedCourseOutput>({
@@ -703,6 +727,13 @@ Aturan Wajib:
     model: getCodingModel(),
     thinkingLevel: "low",
   });
+
+  const citationsNote =
+    webCitations.length > 0
+      ? `\n\nSumber Referensi Web:\n${webCitations
+          .map((c) => `- ${c.title}: ${c.url}`)
+          .join("\n")}`
+      : "";
 
   const syllabusId = `syl_${crypto.randomBytes(10).toString("hex")}`;
   const modulesPayload: CourseSessionModule[] = generated.sessions.map((s, idx) => ({
@@ -734,7 +765,7 @@ Aturan Wajib:
         title: generated.title,
         domain,
         targetLevel,
-        description: generated.description,
+        description: `${generated.description}${citationsNote}`,
         materialIds: materials.map((m) => m.id),
         modules: modulesPayload as unknown as never,
         isActive: true,
@@ -1020,4 +1051,472 @@ Susun laporan intelijen tren global dalam JSON terstruktur:
     forecast_count: parsed.skill_forecasts.length,
     jobs_count: parsed.in_demand_jobs.length,
   };
+}
+
+// -----------------------------------------------------------------------------
+// 5. Serverless GitHub Public Repo Auto-Grader -> Portfolio Publisher
+// -----------------------------------------------------------------------------
+
+const CODE_EXTENSIONS = [
+  ".ts",
+  ".tsx",
+  ".js",
+  ".jsx",
+  ".py",
+  ".go",
+  ".rs",
+  ".java",
+  ".sql",
+  ".prisma",
+  ".sh",
+  ".yml",
+  ".yaml",
+  ".md",
+];
+
+const PRIORITY_FILENAMES = [
+  "readme.md",
+  "package.json",
+  "pyproject.toml",
+  "requirements.txt",
+  "go.mod",
+  "cargo.toml",
+  "dockerfile",
+  "main.py",
+  "index.ts",
+  "index.js",
+];
+
+const SKIP_PATH_FRAGMENTS = [
+  "node_modules/",
+  ".next/",
+  "dist/",
+  "build/",
+  "__pycache__/",
+  ".git/",
+  "package-lock.json",
+  "pnpm-lock.yaml",
+  "yarn.lock",
+];
+
+function parseGitHubOwnerRepo(repoUrl: string): { owner: string; repo: string } {
+  let parsed: URL;
+  try {
+    parsed = new URL(repoUrl.trim());
+  } catch {
+    throw new Error("Format URL GitHub tidak valid.");
+  }
+
+  if (!parsed.hostname.toLowerCase().includes("github.com")) {
+    throw new Error("URL harus mengarah ke github.com (contoh: https://github.com/username/repo).");
+  }
+
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  if (parts.length < 2) {
+    throw new Error("URL repo harus lengkap: https://github.com/username/nama-repo");
+  }
+
+  return {
+    owner: parts[0],
+    repo: parts[1].replace(/\.git$/i, ""),
+  };
+}
+
+async function fetchGitHubPublicSnapshot(repoUrl: string) {
+  const { owner, repo } = parseGitHubOwnerRepo(repoUrl);
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "NEXUS-EDU-AutoGrader/1.0",
+  };
+  const ghToken = (process.env.GITHUB_TOKEN ?? "").trim();
+  if (ghToken) {
+    headers.Authorization = `Bearer ${ghToken}`;
+  }
+
+  const metaRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+    headers,
+    signal: AbortSignal.timeout(15_000),
+    cache: "no-store",
+  });
+  if (metaRes.status === 404) {
+    throw new Error(
+      `Repositori ${owner}/${repo} tidak ditemukan atau masih bersifat Private. Pastikan repo disetel ke Public.`
+    );
+  }
+  if (!metaRes.ok) {
+    throw new Error(`Gagal mengakses GitHub API (HTTP ${metaRes.status}).`);
+  }
+
+  const meta = (await metaRes.json()) as {
+    default_branch?: string;
+    description?: string;
+  };
+  const defaultBranch = meta.default_branch || "main";
+
+  const treeRes = await fetch(
+    `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(defaultBranch)}?recursive=1`,
+    { headers, signal: AbortSignal.timeout(15_000), cache: "no-store" }
+  );
+  if (!treeRes.ok) {
+    throw new Error(
+      `Gagal membaca struktur file repo ${owner}/${repo} (branch ${defaultBranch}). Pastikan repo sudah berisi commit.`
+    );
+  }
+
+  const treeJson = (await treeRes.json()) as {
+    tree?: Array<{ path?: string; type?: string; size?: number }>;
+  };
+
+  const blobs = (treeJson.tree ?? []).filter((item) => {
+    const p = (item.path ?? "").toLowerCase();
+    return (
+      item.type === "blob" &&
+      p &&
+      !SKIP_PATH_FRAGMENTS.some((skip) => p.includes(skip))
+    );
+  });
+
+  const allPaths = blobs.map((b) => b.path!);
+
+  const ranked = blobs
+    .filter((b) => {
+      const p = b.path!.toLowerCase();
+      return CODE_EXTENSIONS.some((ext) => p.endsWith(ext)) && (b.size ?? 0) < 90_000;
+    })
+    .sort((a, b) => {
+      const pa = a.path!.toLowerCase();
+      const pb = b.path!.toLowerCase();
+      const aPrio = PRIORITY_FILENAMES.some((fn) => pa.endsWith(fn)) ? 0 : 1;
+      const bPrio = PRIORITY_FILENAMES.some((fn) => pb.endsWith(fn)) ? 0 : 1;
+      if (aPrio !== bPrio) return aPrio - bPrio;
+      return (a.size ?? 0) - (b.size ?? 0);
+    })
+    .slice(0, 10);
+
+  // Fetch selected files in parallel for speed
+  const fetchedFiles = await Promise.all(
+    ranked.map(async (item) => {
+      const filePath = item.path!;
+      try {
+        const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${encodeURIComponent(defaultBranch)}/${filePath}`;
+        const fRes = await fetch(rawUrl, {
+          signal: AbortSignal.timeout(12_000),
+          cache: "no-store",
+        });
+        if (!fRes.ok) return null;
+        const text = await fRes.text();
+        return {
+          path: filePath,
+          content: text.slice(0, 4500),
+        };
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  const analyzedFiles = fetchedFiles.filter(
+    (f): f is { path: string; content: string } => Boolean(f && f.content.trim())
+  );
+
+  if (analyzedFiles.length === 0) {
+    throw new Error(
+      `Repositori ${owner}/${repo} belum memiliki file kode atau README yang bisa diperiksa.`
+    );
+  }
+
+  return {
+    repoFullName: `${owner}/${repo}`,
+    defaultBranch,
+    fileCount: allPaths.length,
+    treePaths: allPaths.slice(0, 60),
+    analyzedFiles,
+  };
+}
+
+interface GradingOutput {
+  score: number;
+  passed: boolean;
+  summary: string;
+  strengths: string[];
+  flaws: string[];
+  security_and_optimization_tips: string[];
+  rubric_breakdown: Array<{
+    dimension: string;
+    score: number;
+    max_points: number;
+    comment: string;
+  }>;
+  revision_steps: Array<{
+    priority: string;
+    step: string;
+    file_or_section: string;
+  }>;
+  portfolio_subtitle: string;
+  portfolio_summary_markdown: string;
+  portfolio_architecture_notes: string;
+  tech_stack: string[];
+  problem_solved: string;
+  key_metrics: string[];
+  mentor_quote: string;
+}
+
+const GRADING_SCHEMA = {
+  type: "object",
+  properties: {
+    score: { type: "integer" },
+    passed: { type: "boolean" },
+    summary: { type: "string" },
+    strengths: { type: "array", items: { type: "string" } },
+    flaws: { type: "array", items: { type: "string" } },
+    security_and_optimization_tips: {
+      type: "array",
+      items: { type: "string" },
+    },
+    rubric_breakdown: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          dimension: { type: "string" },
+          score: { type: "integer" },
+          max_points: { type: "integer" },
+          comment: { type: "string" },
+        },
+        required: ["dimension", "score", "max_points", "comment"],
+      },
+    },
+    revision_steps: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          priority: { type: "string" },
+          step: { type: "string" },
+          file_or_section: { type: "string" },
+        },
+        required: ["priority", "step", "file_or_section"],
+      },
+    },
+    portfolio_subtitle: { type: "string" },
+    portfolio_summary_markdown: { type: "string" },
+    portfolio_architecture_notes: { type: "string" },
+    tech_stack: { type: "array", items: { type: "string" } },
+    problem_solved: { type: "string" },
+    key_metrics: { type: "array", items: { type: "string" } },
+    mentor_quote: { type: "string" },
+  },
+  required: [
+    "score",
+    "passed",
+    "summary",
+    "strengths",
+    "flaws",
+    "security_and_optimization_tips",
+    "rubric_breakdown",
+    "revision_steps",
+    "portfolio_subtitle",
+    "portfolio_summary_markdown",
+    "portfolio_architecture_notes",
+    "tech_stack",
+    "problem_solved",
+    "key_metrics",
+    "mentor_quote",
+  ],
+};
+
+function slugifyTitle(text: string): string {
+  const base = text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "")
+    .slice(0, 48);
+  return `${base || "project"}-${crypto.randomBytes(3).toString("hex")}`;
+}
+
+export async function gradeSubmissionDirect({
+  submissionId,
+}: {
+  submissionId: string;
+}) {
+  const submission = await prisma.submission.findUnique({
+    where: { id: submissionId },
+    include: { task: true },
+  });
+
+  if (!submission) {
+    throw new Error("Submission tidak ditemukan.");
+  }
+
+  const task = submission.task;
+
+  await prisma.submission.update({
+    where: { id: submission.id },
+    data: { status: "GRADING", errorMessage: null },
+  });
+
+  try {
+    let artifactContext = "";
+    let repoSnapshotData: Record<string, unknown> | null = null;
+
+    if (submission.submissionType === "GITHUB_REPO") {
+      if (!submission.githubRepoUrl) {
+        throw new Error("Link repositori GitHub wajib diisi.");
+      }
+      const snapshot = await fetchGitHubPublicSnapshot(submission.githubRepoUrl);
+      repoSnapshotData = {
+        repoFullName: snapshot.repoFullName,
+        defaultBranch: snapshot.defaultBranch,
+        fileCount: snapshot.fileCount,
+        analyzedFiles: snapshot.analyzedFiles.map((f) => f.path),
+      };
+      artifactContext = `
+Repositori GitHub: ${snapshot.repoFullName} (branch ${snapshot.defaultBranch}, total ${snapshot.fileCount} file)
+Struktur File:
+${snapshot.treePaths.join("\n")}
+
+Isi File Kode & Dokumentasi:
+${snapshot.analyzedFiles
+  .map((f) => `--- FILE: ${f.path} ---\n${f.content}`)
+  .join("\n\n")}
+`;
+    } else {
+      artifactContext = `Jawaban / Dokumentasi Karya:\n${submission.contentMarkdown ?? ""}`;
+    }
+
+    const systemInstruction =
+      "Anda adalah Senior Principal Engineer & Code Auditor di NEXUS-EDU. " +
+      "Evaluasi hasil proyek/tools pada repositori GitHub user secara objektif, konstruktif, dan teliti terhadap kriteria proyek. " +
+      "Periksa apakah kode benar-benar mengimplementasikan solusi (bukan template kosong/placeholder), kualitas arsitektur, keamanan, dokumentasi README, dan nilai gunanya. " +
+      "Beri skor 0-100; lulus jika skor >= 80. Tulis seluruh kritik, saran perbaikan, dan ringkasan portofolio dalam Bahasa Indonesia yang jelas.";
+
+    const prompt = `
+Detail Tantangan Proyek:
+- Judul: ${task.title}
+- Domain: ${task.domain}
+- Rumusan Masalah: ${task.problemStatement}
+- Konteks Dunia Nyata: ${task.realWorldContext}
+- Batasan Teknis: ${JSON.stringify(task.technicalConstraints)}
+- Kriteria Penerimaan: ${JSON.stringify(task.acceptanceCriteria)}
+- Rubrik Penilaian: ${JSON.stringify(task.gradingRubric)}
+
+Karya yang Dikumpulkan:
+${artifactContext.slice(0, 32_000)}
+
+Hasilkan evaluasi lengkap beserta ringkasan studi kasus siap-portofolio dalam JSON terstruktur.
+`;
+
+    const graded = await geminiStructured<GradingOutput>({
+      prompt,
+      systemInstruction,
+      schema: GRADING_SCHEMA,
+      model: getCodingModel(),
+      thinkingLevel: "low",
+    });
+
+    const finalScore = Math.min(Math.max(Math.round(graded.score), 0), 100);
+    const passed = finalScore >= 80;
+
+    // Update SM-2 spaced review schedule
+    const nextRep = passed ? task.sm2Repetition + 1 : 0;
+    const nextInterval = passed
+      ? nextRep === 1
+        ? 3
+        : nextRep === 2
+        ? 7
+        : Math.round(task.sm2IntervalDays * task.sm2EaseFactor)
+      : 1;
+    const nextReviewAt = new Date(Date.now() + nextInterval * 86_400_000);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.submission.update({
+        where: { id: submission.id },
+        data: {
+          status: "GRADED",
+          score: finalScore,
+          passed,
+          aiCritique: {
+            summary: graded.summary,
+            strengths: graded.strengths,
+            flaws: graded.flaws,
+            securityAndOptimizationTips: graded.security_and_optimization_tips,
+            rubricBreakdown: graded.rubric_breakdown,
+          },
+          revisionSteps: graded.revision_steps,
+          repoSnapshot: (repoSnapshotData ?? undefined) as never,
+          gradedAt: new Date(),
+        },
+      });
+
+      await tx.task.update({
+        where: { id: task.id },
+        data: {
+          status: passed ? "PASSED" : "REMEDIAL",
+          sm2Repetition: nextRep,
+          sm2IntervalDays: nextInterval,
+          nextReviewAt,
+        },
+      });
+
+      if (passed) {
+        const existingPortfolio = await tx.portfolioProject.findUnique({
+          where: { taskId: task.id },
+        });
+        const portfolioData = {
+          userId: task.userId,
+          taskId: task.id,
+          submissionId: submission.id,
+          title: task.title,
+          subtitle: graded.portfolio_subtitle,
+          domain: task.domain,
+          summaryMarkdown: graded.portfolio_summary_markdown,
+          architectureNotes: graded.portfolio_architecture_notes,
+          techStack: graded.tech_stack,
+          highlights: {
+            problemSolved: graded.problem_solved,
+            keyMetrics: graded.key_metrics,
+            mentorQuote: graded.mentor_quote,
+          },
+          score: finalScore,
+          githubRepoUrl: submission.githubRepoUrl,
+          liveDemoUrl: submission.liveDemoUrl,
+          isPublished: true,
+        };
+
+        if (existingPortfolio) {
+          await tx.portfolioProject.update({
+            where: { taskId: task.id },
+            data: portfolioData,
+          });
+        } else {
+          await tx.portfolioProject.create({
+            data: {
+              ...portfolioData,
+              slug: slugifyTitle(task.title),
+              featured: finalScore >= 90,
+            },
+          });
+        }
+      }
+    });
+
+    return {
+      submission_id: submission.id,
+      score: finalScore,
+      passed,
+      published_to_portfolio: passed,
+    };
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Gagal memeriksa repositori GitHub";
+    await prisma.submission.update({
+      where: { id: submission.id },
+      data: { status: "FAILED", errorMessage: message },
+    });
+    await prisma.task.update({
+      where: { id: task.id },
+      data: { status: "IN_PROGRESS" },
+    });
+    throw err;
+  }
 }
